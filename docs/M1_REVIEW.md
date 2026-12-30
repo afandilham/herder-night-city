@@ -18,9 +18,9 @@ Review type: read-only post-implementation review. No implementation file was mo
 | `herdr/themes/night-city.json`, `herdr/layouts/night-city.json`, `herdr/layouts/night-city.svg` | Read in full; compared field-by-field with SPEC §1, §2, §11 |
 | `tools/validate-night-city.ps1` | Read in full; executed twice (see below) |
 | `docs/evidence/m1-default.png` | Viewed and pixel-sampled (1600×1020 RGBA PNG) |
-| Active Herdr home `%USERPROFILE%\.config\herdr-app` | Read-only listing, `herdr-app --version`, `herdr-app status`, protected-file SHA-256 comparison |
+| Active Herdr home `${HERDR_CONFIG_DIR}` | Read-only listing, `herdr-app --version`, `herdr-app status`, protected-file SHA-256 comparison |
 | `docs/PROTOTYPE_NOTES.md` | Read in full; cross-checked against files and temp baseline |
-| Temp baseline `%LOCALAPPDATA%\Temp\opencode\m1-baseline\protected-before.sha256` | Compared 8/8 active protected files to current hashes |
+| Temp baseline `<temp>\m1-baseline\protected-before.sha256` | Compared 8/8 active protected files to current hashes |
 
 Commands run during this review (all read-only except the delivered report file):
 
@@ -58,7 +58,7 @@ Herdr was **not relaunched during this review** (to avoid touching active state)
 
 | Item | Result | Evidence |
 |---|---|---|
-| Configuration isolation | PASS | No files under active Herdr home, OpenCode config, PowerShell profile, Starship config, or `%LOCALAPPDATA%` created/modified by M1 artifacts. Active target paths all absent. `night-city` not present in active layouts/themes. Protected hashes unchanged. |
+| Configuration isolation | PASS | No files under active Herdr home, OpenCode config, PowerShell profile, Starship config, or application-owned local data directories created/modified by M1 artifacts. Active target paths all absent. `night-city` not present in active layouts/themes. Protected hashes unchanged. |
 | Maintainability | PASS | Small declarative JSON/SVG; single read-only validator with `-SelfTest`; comments only on non-obvious rules; ASCII-only PS 5.1 script. Minor: palette is duplicated in validator constants and docs by design (drift caught by validator). |
 | Unnecessary dependencies | PASS | Zero new dependencies; no package manager, no mods, no fonts/images/icons, no network/exec calls in staged files. |
 | Error handling | PASS (static) | Validator exits non-zero on failure and never writes files; self-test covers malformed JSON, bad hex, ANSI count, unknown colors/mod/ids, forbidden fields, wrong theme, unsafe SVG, secret pattern. Missing preview-file check exists in code. Herdr invalid-file fallback behavior is inherited and documented. Active live failure path not exercised (integration deferred). |
@@ -109,7 +109,7 @@ Legend: PASS = verified from staged files, executed checks, or recorded live evi
 | CV-02 Validator self-test | PASS | Executed in this review: `SELFTEST PASSED`, exit 0, 22 PASS lines. |
 | CV-03 PowerShell parse | PASS | No `powershell/profile.ps1` yet (M6); validator executes cleanly under Windows PowerShell 5.1 (which requires a successful parse). |
 | CV-04 PS 7 syntax scan | PASS | Review scan of `tools/validate-night-city.ps1` for `??`, `?.`, `-Parallel`, `pwsh`, ternary: no matches; file ASCII-only. |
-| CV-05 Protected-file hash baseline | PASS (with note) | Baseline exists at `%LOCALAPPDATA%\Temp\opencode\m1-baseline\protected-before.sha256`; current 8/8 MATCH. Note: baseline is stored only in temp, not in the repo; persist it before M7. |
+| CV-05 Protected-file hash baseline | PASS (with note) | Baseline exists at `<temp>\m1-baseline\protected-before.sha256`; current 8/8 MATCH. Note: baseline is stored only in temp, not in the repo; persist it before M7. |
 | CV-06 No repo path in artifacts | PASS | Layout/theme/SVG contain no `night-city-herdr` or user path. Validator contains the literal only as its detection pattern (not an artifact reference). |
 | CV-09 Path / artifact table | PASS (with note) | `herdr/themes/night-city.json`, `herdr/layouts/night-city.json`, `herdr/layouts/night-city.svg`, `tools/validate-night-city.ps1`, `docs/PROTOTYPE_NOTES.md` present. `herdr/mods/` empty; `opencode/themes/`, `starship/`, `powershell/` have no files yet (M5/M6). Extra file `docs/evidence/m1-default.png` is documentation evidence, allowed under `docs/` but not enumerated in SPEC's artifact table — carry the note to NFR-008 at M8. |
 | IT-01 Herdr file install | NOT VERIFIED | Active install not performed. Isolated-home copy loaded with `errors: []`. |
@@ -134,7 +134,7 @@ Legend: PASS = verified from staged files, executed checks, or recorded live evi
 
 - Active targets are currently **absent** (`layouts/night-city.json`, `layouts/night-city.svg`, `themes/night-city.json`, `opencode/themes/night-city.json`, PowerShell profile, `starship.toml`), so there is nothing to roll back today.
 - `backups/` is empty. No backup, temp baseline, or evidence file was overwritten or deleted during this review.
-- Before the first active write (integration gate), SPEC NFR-003 requires `backups/<YYYYMMDD-HHMMSS>/MANIFEST.txt` listing every target's pre-state (present copy or "absent" record). That manifest does not exist yet because integration has not started.
+- Before the first active write (integration gate), SPEC NFR-003 requires `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/MANIFEST.txt` listing every target's pre-state (present copy or "absent" record). That manifest does not exist yet because integration has not started.
 - Documented rollback procedure (from `IMPLEMENTATION_PLAN.md` §6 and `ARCHITECTURE.md` §10): locate manifest → delete only NIGHT CITY-created targets → restore any backed-up originals → `herdr-app status` expects `errors: []` → select `agent-usage`/`main` → emergency `ctrl-alt-shift-escape` (sets aside shown layout/keys and returns to `main`; not the primary rollback) → re-check protected hashes. For M1 specifically the rollback set is the three Herdr files (theme, layout, SVG).
 - No integration was performed, so the rollback drill itself is NOT VERIFIED and remains an M7 item (RB-01…RB-07).
 
@@ -147,7 +147,7 @@ None are critical for M1 [P]. Ordered by importance:
 3. **Validator self-test coverage gaps vs TEST_PLAN** — add fixtures for ANSI 17, `titlebar`/`shadow`/`corners` forbidden fields, wrong/missing `preview`, `url(http)` SVG, and make the main validator report encoding for every staged artifact; rename the SVG palette self-test so UT-12 clearly maps to cross-file palette parity when M5/M6 files exist. Validator logic already mostly handles these cases; the gap is test evidence, not observed defect.
 4. **Protected-file hash baseline is temp-only** — persist baseline hashes in the repo (e.g., `docs/evidence/` or the M7 backup folder) so AC-NFR-002 can be re-verified later. Do not copy secrets; these are hashes only.
 5. **Documentation accuracy** — correct `docs/PROTOTYPE_NOTES.md` screenshot dimensions from 1600×1031 to 1600×1020 (or regenerate). Note the preview/tab-strip divergence (Files/Changes buttons not in SVG) for M8 VR-05.
-6. **Artifact table note** — `docs/evidence/m1-default.png` is an extra file under `docs/`; if NFR-008 is interpreted strictly at M8, list it as approved documentation evidence or move the shot under `backups/<ts>/shots/` at integration.
+6. **Artifact table note** — `docs/evidence/m1-default.png` is an extra file under `docs/`; if NFR-008 is interpreted strictly at M8, list it as approved documentation evidence or move the shot under `${NIGHT_CITY_BACKUP_DIR}/<ts>/shots/` at integration.
 
 ## 8. Screenshot Evidence
 

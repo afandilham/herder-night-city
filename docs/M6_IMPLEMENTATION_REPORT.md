@@ -17,7 +17,7 @@ Requirements: FR-006, NFR-005 · Acceptance: AC-FR-006, AC-NFR-005 · Tests: WC-
 | `docs/M6_IMPLEMENTATION_REPORT.md` | created | This report. |
 | `docs/PROTOTYPE_NOTES.md` | appended | M6 section. |
 
-Active integration of the profile (`%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`, parent directory ABSENT) happened in M7 with backup first.
+Active integration of the profile (`${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`, parent directory ABSENT) happened in M7 with backup first.
 
 ## 3. Prompt design
 
@@ -73,6 +73,6 @@ Active integration of the profile (`%USERPROFILE%\Documents\WindowsPowerShell\Mi
 
 ## 8. Rollback
 
-- Delete `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`; remove `Documents\WindowsPowerShell` only if it is empty (created by integration); open a new `powershell.exe` session → stock prompt, no error (verified in RB-05).
+- Delete `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`; remove `${POWERSHELL_CONFIG_DIR}` only if it is empty (created by integration); open a new `powershell.exe` session → stock prompt, no error (verified in RB-05).
 - No `starship.toml` or Starship dependency to uninstall.
 - Repo rollback: delete `powershell/profile.ps1` and revert validator changes/docs. Full active rollback in `docs/INTEGRATION_LOG.md`.

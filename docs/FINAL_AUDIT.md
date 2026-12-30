@@ -29,7 +29,7 @@ However, the implementation **does not have complete acceptance evidence**:
 
 ## 2. Independent Verification Performed
 
-Read in full: `PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `docs/DESIGN_SYSTEM.md`, `docs/API_CONTRACTS.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md`, `docs/DISCOVERY.md`, `docs/PROTOTYPE_NOTES.md`, `docs/M1_REVIEW.md`, `docs/M2_REVIEW.md`, `docs/M3_IMPLEMENTATION_REPORT.md` through `docs/M8_IMPLEMENTATION_REPORT.md`, `docs/VALIDATION_REPORT.md`, `docs/INTEGRATION_LOG.md`, `docs/FINAL_VALIDATION_REPORT.md`, `backups/20261229-152936/MANIFEST.txt`, all staged artifacts, and `tools/validate-night-city.ps1` (key sections).
+Read in full: `PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, `docs/DESIGN_SYSTEM.md`, `docs/API_CONTRACTS.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md`, `docs/DISCOVERY.md`, `docs/PROTOTYPE_NOTES.md`, `docs/M1_REVIEW.md`, `docs/M2_REVIEW.md`, `docs/M3_IMPLEMENTATION_REPORT.md` through `docs/M8_IMPLEMENTATION_REPORT.md`, `docs/VALIDATION_REPORT.md`, `docs/INTEGRATION_LOG.md`, `docs/FINAL_VALIDATION_REPORT.md`, `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`, all staged artifacts, and `tools/validate-night-city.ps1` (key sections).
 
 Commands run independently (read-only; validator self-test writes only temp fixtures and removes them):
 
@@ -38,7 +38,7 @@ Commands run independently (read-only; validator self-test writes only temp fixt
 | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\validate-night-city.ps1` | `VALIDATION PASSED`, exit 0; all theme/layout/SVG/OpenCode/profile/palette/secrets/PS 5.1 checks PASS | PASS |
 | Same with `-SelfTest` | `SELFTEST PASSED`, exit 0 | PASS |
 | Staged vs active SHA-256 for theme, layout, SVG, profile, OpenCode theme | All 5 match byte-for-byte | PASS |
-| `%USERPROFILE%\.config\opencode\cli.json` | Exists, 114 bytes, hash `1E913DB3…F2D8` matches manifest; valid JSON with `theme.name=night-city`, `mode=dark` | PASS |
+| `${OPENCODE_CONFIG_DIR}\cli.json` | Exists, 114 bytes, hash `1E913DB3…F2D8` matches manifest; valid JSON with `theme.name=night-city`, `mode=dark` | PASS |
 | Protected Herdr hashes vs baseline (`keys.json`, `settings.json`, `shared.json`, `view.json`, `layouts/agent-usage.json`, all 590 baseline files) | All protected/static files match; no shipped file edited; 5 added app/NIGHT CITY files vs baseline plus 3 app-managed `data/*` changes | PASS (protected) / see §5 runtime deltas |
 | Protected OpenCode 6 files vs baseline (`opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`) | All match | PASS |
 | `herdr-app status` | `layout: agent-usage`, `zoom: 1.0`, `agent: t1p`, `errors: []`, `overlays: []` | PASS |
@@ -125,7 +125,7 @@ Compared against `docs/DESIGN_SYSTEM.md` §1–§9 and inspected evidence screen
 
 ## 6. Technical Findings
 
-- **Configuration isolation — PASS for protected configs.** Independent comparison against `backups/20261229-152936/baseline-herdr-app-sha256.txt` (590 files) and OpenCode baseline (6 files): zero removed files; zero protected/shipped files changed; 6 added files vs baseline (`layouts/night-city.json`, `layouts/night-city.svg`, `themes/night-city.json`, `mods/tabs/jsconfig.json`, `mods/tabs/gpui-kit.d.ts`, `data/agents/store.json`) plus 3 app-managed data files changed (`data/agent-usage-agents/store.json`, `data/sheet-side/store-cbdbec780f143f28.json`, `data/sheet-tabs/store.json`). The docs' runtime-delta table lists two changed data files; the third (`data/agent-usage-agents/store.json`) changed through normal app use since the report — not a NIGHT CITY artifact.
+- **Configuration isolation — PASS for protected configs.** Independent comparison against `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/baseline-herdr-app-sha256.txt` (590 files) and OpenCode baseline (6 files): zero removed files; zero protected/shipped files changed; 6 added files vs baseline (`layouts/night-city.json`, `layouts/night-city.svg`, `themes/night-city.json`, `mods/tabs/jsconfig.json`, `mods/tabs/gpui-kit.d.ts`, `data/agents/store.json`) plus 3 app-managed data files changed (`data/agent-usage-agents/store.json`, `data/sheet-side/store-cbdbec780f143f28.json`, `data/sheet-tabs/store.json`). The docs' runtime-delta table lists two changed data files; the third (`data/agent-usage-agents/store.json`) changed through normal app use since the report — not a NIGHT CITY artifact.
 - **Dependencies — PASS.** Zero unnecessary dependencies: no Starship install (Branch B), no custom mods, no fonts/icons/sounds/packages added; validator uses only PS 5.1 built-ins.
 - **API usage — PASS.** Layout/theme fields are documented Herdr 0.1.21 fields; OpenCode V2 theme uses the verified `$schema`/`base`/`dark`/`hue` structure; PowerShell profile uses 5.1-compatible syntax; no undocumented API calls. `cli.json` mechanism is documented in API_CONTRACTS §8 but not in SPEC (see §3.3).
 - **Error handling — PASS for tested paths.** Validator rejects malformed fixtures and reads only (main mode); no `*.error`; profile tolerates absence of git/Starship and restores `$LASTEXITCODE`; OpenCode debug config clean. Note: validator self-test still lacks fixtures for ANSI count 17, forbidden `titlebar`/`shadow`/`corners`, bad/missing preview, `url(http)` SVG, and per-file encoding reporting (M1 review carry-over; low severity). OpenCode's one-time post-reload `plugin list` transient (`No plugins found`) was documented and current state is correct.
@@ -138,7 +138,7 @@ Compared against `docs/DESIGN_SYSTEM.md` §1–§9 and inspected evidence screen
 |---|---|---|
 | No credentials/tokens in repo, docs, staged files, or backups | No `service.json`/`auth.json`/`account.json` anywhere in repo/backups; regex scan finds only the synthetic `password = "hunter2"` fixture in `docs/TEST_PLAN.md:36`; backup contains only manifest and hash lists | **PASS** |
 | No secrets copied from OpenCode data dirs | No `service.json`/`auth.json`/`account.json` content observed; protected OpenCode configs unchanged | **PASS** |
-| Backups preserved | `backups/20261229-152936/{MANIFEST.txt, baseline-herdr-app-sha256.txt, baseline-opencode-protected-sha256.txt, source-sha256.txt}` present; manifest lists all six targets as ABSENT with source hashes and rollback steps | **PASS** |
+| Backups preserved | `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/{MANIFEST.txt, baseline-herdr-app-sha256.txt, baseline-opencode-protected-sha256.txt, source-sha256.txt}` present; manifest lists all six targets as ABSENT with source hashes and rollback steps | **PASS** |
 | No unrelated configuration overwritten | Protected Herdr files and OpenCode files match baseline; all six targets were absent pre-integration; app-managed runtime deltas are not overwritten user configs | **PASS** |
 | No custom unsandboxed mod code | `herdr/mods/` empty in repo; no custom mod integrated | **PASS** |
 | No network/exec in staged artifacts | Validator scan + manual review: only local Git call in profile; SVG has only namespace URL; OpenCode `$schema` URLs are identifiers, not runtime fetches | **PASS** |

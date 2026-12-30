@@ -8,12 +8,12 @@ Status: Milestones M1–M8 executed; [P] prototype checks pass; M7 [I] integrati
 | Item | Verified value |
 |---|---|
 | OS shell | Windows PowerShell 5.1.26100.7019 (Desktop); `pwsh` absent |
-| Herdr app / core | Herdr app 0.1.21 (`%LOCALAPPDATA%\Programs\herdr-app\herdr-app.exe`); core 0.1.23 recorded in M1 discovery |
+| Herdr app / core | Herdr app 0.1.21 (`${HERDR_APP_INSTALL_DIR}\herdr-app.exe`); core 0.1.23 recorded in M1 discovery |
 | OpenCode | v2.6.7; active service `http://127.0.0.1:28894` (PID 12364 — never killed or restarted) |
 | Starship | Absent (`Get-Command starship` false); not installed; Branch B |
 | Git | git version 2.50.1.windows.1 |
 | Display | Logical bounds 1536×864, working area 1536×816, 125 % DPI; window metrics measured in physical pixels |
-| Repo | `C:\Users\meztli\Documents\Projects\night-city-herdr` (not a Git working tree) |
+| Repo | `${NIGHT_CITY_WORKSPACE}` (not a Git working tree) |
 | Active Herdr before/after | layout `agent-usage`, space `sp1b7c4…`, tab `tbfe64…`, focused pane `pa6c56…`, agent `t1p`, zoom 1.0, `errors: []` |
 
 ## 2. Created and modified files
@@ -31,24 +31,24 @@ Status: Milestones M1–M8 executed; [P] prototype checks pass; M7 [I] integrati
 
 Not created: `starship/starship.toml`, `herdr/keys/night-city.keys.json`, any `herdr/mods/*`, fonts/icons/sounds/binaries/lockfiles. `herdr/mods/` and `starship/` are empty.
 
-### Active integration targets (6 new files; pre-state ABSENT; backup `backups/20261229-152936/`)
+### Active integration targets (6 new files; pre-state ABSENT; backup `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/`)
 
 | Target | SHA-256 |
 |---|---|
-| `.config\herdr-app\themes\night-city.json` | `39C54C67…E755` |
-| `.config\herdr-app\layouts\night-city.json` | `632AFDFE…A8846` |
-| `.config\herdr-app\layouts\night-city.svg` | `960AC0F7…1813` |
-| `Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | `C0941D9B…81A8` |
-| `.config\opencode\themes\night-city.json` | `765F45DC…74B0` |
-| `.config\opencode\cli.json` | `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8` |
+| `${HERDR_CONFIG_DIR}\themes\night-city.json` | `39C54C67…E755` |
+| `${HERDR_CONFIG_DIR}\layouts\night-city.json` | `632AFDFE…A8846` |
+| `${HERDR_CONFIG_DIR}\layouts\night-city.svg` | `960AC0F7…1813` |
+| `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` | `C0941D9B…81A8` |
+| `${OPENCODE_CONFIG_DIR}\themes\night-city.json` | `765F45DC…74B0` |
+| `${OPENCODE_CONFIG_DIR}\cli.json` | `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8` |
 
-Full hashes, backup paths, and pre-states are in `docs/INTEGRATION_LOG.md` and `backups/20261229-152936/MANIFEST.txt`.
+Full hashes, backup paths, and pre-states are in `docs/INTEGRATION_LOG.md` and `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`.
 
 ### Documentation deliverables
 
 - Existing: `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md`, `docs/API_CONTRACTS.md` (updated §8/§11), `docs/PROTOTYPE_NOTES.md` (appended M3–M8), `docs/M1_REVIEW.md`, `docs/M2_REVIEW.md`, M1/M2 evidence.
 - Created: `docs/M3_IMPLEMENTATION_REPORT.md` … `docs/M8_IMPLEMENTATION_REPORT.md`, `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md`, `docs/FINAL_VALIDATION_REPORT.md`; evidence `m3-*` … `m8-*` (48 `docs/evidence/*.png` total, 10.4 MB).
-- Backup: `backups/20261229-152936/{MANIFEST.txt, baseline-herdr-app-sha256.txt, baseline-opencode-protected-sha256.txt, source-sha256.txt}`.
+- Backup: `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/{MANIFEST.txt, baseline-herdr-app-sha256.txt, baseline-opencode-protected-sha256.txt, source-sha256.txt}`.
 
 ## 3. Validation commands and key outputs
 
@@ -57,7 +57,7 @@ Full hashes, backup paths, and pre-states are in `docs/INTEGRATION_LOG.md` and `
 | Static validator | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\validate-night-city.ps1` | **VALIDATION PASSED**, exit 0. PASS theme (+palette, secrets), layout (+palette, secrets), SVG (+palette, secrets), contrast table (fg/bg 16.27 ≥7; fg/surface 14.85; working 11.41; blocked 4.87; done 10.85; idle 6.13; all ≥4.5), OpenCode V2 theme (+palette, secrets), `SKIP starship\starship.toml (not present)`, profile (palette, secrets, PS 5.1 parse, prompt contract), `herdr\mods is empty`. |
 | Self-test | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\validate-night-city.ps1 -SelfTest` | **SELFTEST PASSED**, exit 0, 35 PASS / 0 FAIL (UT-01…UT-12 fixtures incl. negative cases, divider, OpenCode V2, prompt contract). |
 | PS 5.1 parse | `[System.Management.Automation.Language.Parser]::ParseFile('powershell\profile.ps1',...)` | 0 errors; no `pwsh`/`??`/`?.`/`-Parallel`; 0 non-ASCII bytes in staged profile. |
-| Prompt behavior | `powershell.exe -NoProfile -File "$env:LOCALAPPDATA\Temp\opencode\test-profile.ps1"`; Herdr terminal captures | Non-repo clean; clean repo `main` yellow; dirty `main*` magenta; failing command `✗` magenta; recovery clears marker; re-source idempotent; no errors. |
+| Prompt behavior | `powershell.exe -NoProfile -File "<temp>\test-profile.ps1"`; Herdr terminal captures | Non-repo clean; clean repo `main` yellow; dirty `main*` magenta; failing command `✗` magenta; recovery clears marker; re-source idempotent; no errors. |
 | Prompt timing (M8) | `powershell.exe -NoProfile -File time-profile.ps1` (20 renders) | non-repo total 213.9 ms avg **10.69 ms**; dirty repo total 1241.3 ms avg **62.07 ms**; clean repo total 1253.3 ms avg **62.67 ms**; baseline noop 0.007 ms. |
 | Active profile | `powershell.exe -ExecutionPolicy Bypass -File check-active-profile.ps1` (and git variant) | `PSVersion=5.1.26100.7019`, `ProfileExists=True`, `PromptCommandType=Function`, colored two-line output, `main` branch yellow in temp Git demo, exit 0. |
 | Isolated Herdr M3/M4/M5 | Temp HERDR_APP_HOME `herdr-night-city-m3*`; `herdr-app do space.new`, `tab.new`, `tab.rename`, `tab.select`, `tab.close`, `pane.split`, `pane.zoom`, `terminal.scroll`, `hc send`, `opencode --standalone`, `herdr-app shot` | All actions `{"ok": true}`; `status.errors: []`; screenshots `m3-*`, `m4-*`, `m5-*`; active app untouched; test cores stopped. |
@@ -79,7 +79,7 @@ Full hashes, backup paths, and pre-states are in `docs/INTEGRATION_LOG.md` and `
 | CV-02 | **PASS** | Self-test 35 PASS. |
 | CV-03 | **PASS** | Profile + validator parse with PS 5.1 parser, 0 errors. |
 | CV-04 | **PASS** | No PS7 syntax/`pwsh` in staged `.ps1`. |
-| CV-05 | **PASS** | Protected baseline recorded in `backups/20261229-152936/`. |
+| CV-05 | **PASS** | Protected baseline recorded in `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/`. |
 | CV-06 | **PASS** | No `night-city-herdr` repo path in staged or integrated files. |
 | CV-07 | **N/A** | Branch A (Starship) not chosen; no `starship.toml`. |
 | CV-08 | **PASS** | Validator OpenCode V2 schema/palette check passes. |
@@ -199,7 +199,7 @@ Note: `m7-active-night-city.png` and `m7-reintegrated-night-city.png` show the l
 
 ## 10. Rollback verification
 
-- Backup manifest: `backups/20261229-152936/MANIFEST.txt`; source and protected baseline hashes in same folder.
+- Backup manifest: `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`; source and protected baseline hashes in same folder.
 - Drill performed 2026-12-29: six targets + two empty created directories removed → `herdr-app status` `layout: agent-usage`, `errors: []`; OpenCode `reload` clean, `debug config` error-free, `plugin list` ponytail 5.3.3; standalone PS 5.1 stock prompt with no error; protected static hashes matched baseline.
 - Re-integration reproduced all six targets byte-identically; night-city verified again and active layout returned to `agent-usage` with shared/view baseline hashes.
 - Rollback instructions: `docs/INTEGRATION_LOG.md` §5 and `docs/M7_IMPLEMENTATION_REPORT.md` §8. No pre-existing target files exist to restore; remove NIGHT CITY targets only.

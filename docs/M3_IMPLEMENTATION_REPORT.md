@@ -17,7 +17,7 @@ No changes to active app directories in M3; no new mods; no new dependencies.
 
 ## 2. Validation commands and results
 
-All live checks ran in an isolated Herdr app home (`%LOCALAPPDATA%\Temp\opencode\herdr-night-city-m3`) seeded with staged theme/layout/SVG plus copies of active `keys.json`/`settings.json`, a unique `HC_SESSION`, and test-core cleanup afterward. Active Herdr instance and active config were untouched (verified with `herdr-app status` → layout `agent-usage`, `errors: []`).
+All live checks ran in an isolated Herdr app home (`<temp>\herdr-night-city-m3`) seeded with staged theme/layout/SVG plus copies of active `keys.json`/`settings.json`, a unique `HC_SESSION`, and test-core cleanup afterward. Active Herdr instance and active config were untouched (verified with `herdr-app status` → layout `agent-usage`, `errors: []`).
 
 | Check | Command / action | Result |
 |---|---|---|
@@ -65,4 +65,4 @@ All live checks ran in an isolated Herdr app home (`%LOCALAPPDATA%\Temp\opencode
 
 - No active files were written and no staged artifacts changed in M3.
 - Remove M3 evidence files (`docs/evidence/m3-*.png`) and this report if reverting documentation.
-- Active rollback for the later M7 integration is documented in `docs/INTEGRATION_LOG.md` and `backups/20261229-152936/MANIFEST.txt`.
+- Active rollback for the later M7 integration is documented in `docs/INTEGRATION_LOG.md` and `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`.

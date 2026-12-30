@@ -6,7 +6,7 @@ Requirement: FR-010 · Acceptance: AC-FR-010 · Tests: IT-05, TT-05, VR-06, RB-0
 ## 1. Gate 1 evidence (contract verification)
 
 - Application: OpenCode **2.6.7** (V2 theme system, verified with `opencode --version`).
-- Official documentation: `https://opencode.ai/docs/themes/` (fetched 2026-12-29). Confirms theme selection in `cli.json` (`theme.name`, `theme.mode` ∈ `system|dark|light`), global theme directory `~/.config/opencode/themes/<name>.json` (`.json` only), and V2 format: complete `base` token tree + at least one `light`/`dark` palette with 8 base hues + 3 aliases and steps 100–900. CLI settings file location per linked CLI settings docs/schema.
+- Official documentation: `https://opencode.ai/docs/themes/` (fetched 2026-12-29). Confirms theme selection in `cli.json` (`theme.name`, `theme.mode` ∈ `system|dark|light`), global theme directory `${OPENCODE_CONFIG_DIR}/themes/<name>.json` (`.json` only), and V2 format: complete `base` token tree + at least one `light`/`dark` palette with 8 base hues + 3 aliases and steps 100–900. CLI settings file location per linked CLI settings docs/schema.
 - Local schema references verified in isolated config: `$schema: "https://opencode.ai/v2/cli.json"` and `$schema: "https://opencode.ai/theme.json"`.
 - Contract appended to `docs/API_CONTRACTS.md` §8 (replacing the previous UNVERIFIED section).
 
@@ -22,7 +22,7 @@ Requirement: FR-010 · Acceptance: AC-FR-010 · Tests: IT-05, TT-05, VR-06, RB-0
 | `docs/M5_IMPLEMENTATION_REPORT.md` | created | This report. |
 | `docs/PROTOTYPE_NOTES.md` | appended | M5 section. |
 
-Active integration of `opencode/themes/night-city.json` and the new selector `%USERPROFILE%\.config\opencode\cli.json` happened in M7 (backup first, both targets ABSENT). `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`, `plugins/` were not edited.
+Active integration of `opencode/themes/night-city.json` and the new selector `${OPENCODE_CONFIG_DIR}\cli.json` happened in M7 (backup first, both targets ABSENT). `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`, `plugins/` were not edited.
 
 ## 3. Validation commands and results
 
@@ -57,6 +57,6 @@ Active integration of `opencode/themes/night-city.json` and the new selector `%U
 
 ## 6. Rollback
 
-- Active rollback (see `docs/INTEGRATION_LOG.md`): delete `%USERPROFILE%\.config\opencode\cli.json` and `%USERPROFILE%\.config\opencode\themes\night-city.json`; remove `themes` directory only if empty; run `opencode reload`; verify `opencode debug config` error-free and `opencode plugin list` lists `ponytail 5.3.3`; optionally relaunch the TUI to restore the prior look.
+- Active rollback (see `docs/INTEGRATION_LOG.md`): delete `${OPENCODE_CONFIG_DIR}\cli.json` and `${OPENCODE_CONFIG_DIR}\themes\night-city.json`; remove `themes` directory only if empty; run `opencode reload`; verify `opencode debug config` error-free and `opencode plugin list` lists `ponytail 5.3.3`; optionally relaunch the TUI to restore the prior look.
 - Repo rollback: delete `opencode/themes/night-city.json`; revert validator OpenCode checks and docs.
 - Rollback drill passed (RB-04): clean OpenCode health with baseline configs and ponytail intact.

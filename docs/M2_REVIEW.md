@@ -25,8 +25,8 @@ Review type: read-only post-implementation review. No implementation file was mo
 | `tools/validate-night-city.ps1` | Read in full; executed both modes in this review. |
 | `docs/PROTOTYPE_NOTES.md` | Read M1 and M2 sections; cross-checked M2 claims against screenshots and live behavior. |
 | `docs/evidence/m1-default.png` and all 8 `docs/evidence/m2-*.png` | Viewed; pixel-sampled dimensions, sidebar boundaries, selection fill, and palette tokens. |
-| Installed Herdr manual `%USERPROFILE%\.config\herdr-app\AGENTS.md` | Checked `divider` / `resizable` semantics (L302-306) and the reference example (L636-639). |
-| Active Herdr home `%USERPROFILE%\.config\herdr-app` and `herdr-app 0.1.21` | Read-only status, `keys.json` read, active `agent-usage`/`main` layout divider placement, 8/8 protected-file SHA-256 comparison. No active or isolated Herdr launch performed during this review. |
+| Installed Herdr manual `${HERDR_CONFIG_DIR}\AGENTS.md` | Checked `divider` / `resizable` semantics (L302-306) and the reference example (L636-639). |
+| Active Herdr home `${HERDR_CONFIG_DIR}` and `herdr-app 0.1.21` | Read-only status, `keys.json` read, active `agent-usage`/`main` layout divider placement, 8/8 protected-file SHA-256 comparison. No active or isolated Herdr launch performed during this review. |
 
 Commands run in this review (read-only; only this report was written):
 
@@ -149,7 +149,7 @@ Ordered by importance:
    - Required manual checks: `Ctrl+Shift+B` hide/restore, `Alt+1/2`, `Ctrl+Shift+PageUp/PageDown`, `Alt+Up/Down`, space/agent row clicks, divider drag, divider hover accent, rail clicks at 100/44 px, a plain `Ctrl+R` reachability check, and `Ctrl+Shift+U` while `agent-usage` is active. These were not automated because Herdr's installed skill forbids pointer/key automation on the person's real display; they need an approved manual pass or the integration gate.
 
 4. **[Medium] IT-03 and active integration remain open.**
-   - The current active `agent-usage` state is preserved, but the existing-layout switch matrix was not executed. Perform it only after explicit approval with `backups/<timestamp>/MANIFEST.txt`; persist the protected-file hash baseline in the repo before M7 (currently temp-only).
+   - The current active `agent-usage` state is preserved, but the existing-layout switch matrix was not executed. Perform it only after explicit approval with `${NIGHT_CITY_BACKUP_DIR}/<timestamp>/MANIFEST.txt`; persist the protected-file hash baseline in the repo before M7 (currently temp-only).
 
 5. **[Low] Agent-navigation screenshot is not discriminating.**
    - `m2-nav-agent-next.png` shows the same selected space/agent as `m2-nav-space-2.png`. Capture a state where the focused agent differs visibly from the previous space selection, or attach the recorded `herdr-app status` output as evidence. Similarly, retain a post-toggle restored screenshot for TT-08 rather than deleting it.

@@ -13,10 +13,10 @@ Pass/fail authority: `docs/ACCEPTANCE_CRITERIA.md`. Traceability below maps each
 | Herdr app / core | 0.1.21 / 0.1.23 | [I] tests |
 | OpenCode | 2.6.7 | M5 tests |
 | Starship | Absent | Branch A precondition |
-| Git | `C:\Program Files\Git\cmd\git.exe` | Prompt Git tests; use a temp repo under temp dir |
+| Git | ``git.exe` on PATH` | Prompt Git tests; use a temp repo under temp dir |
 | Display / window | Not captured | Record actual window sizes achieved |
 
-Screenshots go under `backups/<timestamp>/shots/` or a temp path (never inside shipped/app dirs). Test artifacts (temp git repo) are created under `%LOCALAPPDATA%\Temp\opencode\` or `%TEMP%` and cleaned up.
+Screenshots go under `${NIGHT_CITY_BACKUP_DIR}/<timestamp>/shots/` or a temp path (never inside shipped/app dirs). Test artifacts (temp git repo) are created under `<temp>\` or `<temp>` and cleaned up.
 
 ## 2. Unit Tests — Validator Script (`tools/validate-night-city.ps1`)
 
@@ -79,7 +79,7 @@ Run inside `night-city` at 1440×900 unless stated.
 | TT-03 | Splits/zoom | `ctrl-shift-o`, `ctrl-shift-e`, `ctrl-shift-z` twice, `alt-h/j/k/l`, drag pane | 6 px gaps, radius 6, focus yellow border on active pane, zoom restores | FR-004, FR-008 |
 | TT-04 | Pane headers | Inspect header in shell, Git repo, and running program | Title/folder/branch/status/buttons visible, no clipping at 1440 width and at 1024 folded | FR-004, FR-009 |
 | TT-05 | Full-screen program | Run `opencode` (and a pager/full-screen tool if available), exit | Legible theme, no padding artifacts or unreadable text | FR-004, FR-010 |
-| TT-06 | Long output/scroll | `Get-ChildItem -Recurse $env:USERPROFILE -ErrorAction SilentlyContinue \| Select-Object -First 300` then scroll | Scrollback works, colors readable, no lag beyond baseline | FR-004, NFR-001 |
+| TT-06 | Long output/scroll | `Get-ChildItem -Recurse ${NIGHT_CITY_WORKSPACE} -ErrorAction SilentlyContinue \| Select-Object -First 300` then scroll | Scrollback works, colors readable, no lag beyond baseline | FR-004, NFR-001 |
 | TT-07 | Keys regression | Execute SPEC §8 table rows; run `Ctrl+R` history search in the terminal | All actions work; plain ctrl keys still reach the program | FR-008 |
 | TT-08 | Sidebar interaction | Click spaces/agents; resize; rail at 100 px; `ctrl-shift-b` | Navigation works; rail usable; fold/hide restores | FR-003, FR-009 |
 | TT-09 | Search/copy/paste | `ctrl-shift-f`, `ctrl-shift-c`, `ctrl-shift-v` | Find bar, clipboard actions work as stock | FR-008 |
@@ -102,7 +102,7 @@ Fallback when no agent reports OSC 7501: record AS-01 as "not observed with Open
 
 | ID | Test | Method | Pass condition | AC |
 |---|---|---|---|---|
-| VR-01 | Reference screenshots | `herdr-app shot backups/<ts>/shots/<state>.png` for: default 1440×900, split ×3, zoomed, full-screen program, 1024×700 folded, sidebar rail, 1920×1080, 2560×1440 (if available) | Each stored with a checklist note; no layout errors | FR-009, NFR-004 |
+| VR-01 | Reference screenshots | `herdr-app shot ${NIGHT_CITY_BACKUP_DIR}/<ts>/shots/<state>.png` for: default 1440×900, split ×3, zoomed, full-screen program, 1024×700 folded, sidebar rail, 1920×1080, 2560×1440 (if available) | Each stored with a checklist note; no layout errors | FR-009, NFR-004 |
 | VR-02 | Theme palette check | Sample/compute canvas/background/chrome/border/accent/status colors in screenshots where feasible; compare against tokens | Matches tokens (allow minor OS color management variance noted in report) | FR-001, NFR-009 |
 | VR-03 | Contrast visual check | Inspect terminal text, agent row text, pane header text, toast text | Legible; no dark-on-dark or light-on-yellow errors | NFR-004 |
 | VR-04 | Header/tab clipping | Inspect headers/tabs at default and narrow widths | No overlapping controls or unreadable truncation | FR-004, FR-009 |
@@ -129,7 +129,7 @@ Screenshot review is manual (no image-diff dependency is installed). Store the c
 
 | ID | Test | Steps | Pass condition | AC |
 |---|---|---|---|---|
-| RB-01 | Manifest completeness | Inspect `backups/<ts>/MANIFEST.txt` | Every target present/absent listed with backup path or "absent" | NFR-003 |
+| RB-01 | Manifest completeness | Inspect `${NIGHT_CITY_BACKUP_DIR}/<ts>/MANIFEST.txt` | Every target present/absent listed with backup path or "absent" | NFR-003 |
 | RB-02 | Herdr artifact rollback | Delete integrated theme/layout/SVG; `herdr-app status`; switch to `agent-usage` | No errors; pre-existing layouts fully functional | NFR-003, FR-001 |
 | RB-03 | Re-integration | Copy from repo again; verify | Matches AC-FR-001/002 again | NFR-003 |
 | RB-04 | OpenCode rollback (conditional) | If themed: remove file, restore backed-up config, `opencode reload`, `opencode debug config`, `opencode plugin list` | No errors; ponytail present; original look/config | NFR-003, FR-010 |

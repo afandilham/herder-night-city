@@ -8,12 +8,12 @@ Staged artifact paths (repo-relative, Proposed):
 
 | Artifact | Repo path | Active destination (only after approval) |
 |---|---|---|
-| Herdr theme | `herdr/themes/night-city.json` | `%USERPROFILE%\.config\herdr-app\themes\night-city.json` |
-| Herdr layout | `herdr/layouts/night-city.json` | `%USERPROFILE%\.config\herdr-app\layouts\night-city.json` |
-| Layout preview | `herdr/layouts/night-city.svg` | `%USERPROFILE%\.config\herdr-app\layouts\night-city.svg` |
-| OpenCode theme (conditional) | `opencode/themes/night-city.json` | `%USERPROFILE%\.config\opencode\themes\night-city.json` (only if supported) |
-| Starship config (Branch A) | `starship/starship.toml` | `%USERPROFILE%\.config\starship.toml` |
-| PowerShell profile | `powershell/profile.ps1` | `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
+| Herdr theme | `herdr/themes/night-city.json` | `${HERDR_CONFIG_DIR}\themes\night-city.json` |
+| Herdr layout | `herdr/layouts/night-city.json` | `${HERDR_CONFIG_DIR}\layouts\night-city.json` |
+| Layout preview | `herdr/layouts/night-city.svg` | `${HERDR_CONFIG_DIR}\layouts\night-city.svg` |
+| OpenCode theme (conditional) | `opencode/themes/night-city.json` | `${OPENCODE_CONFIG_DIR}\themes\night-city.json` (only if supported) |
+| Starship config (Branch A) | `starship/starship.toml` | `${STARSHIP_CONFIG_DIR}\starship.toml` |
+| PowerShell profile | `powershell/profile.ps1` | `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` |
 | Validator | `tools/validate-night-city.ps1` | repo only (never integrated) |
 
 Nothing is written to `keys.json`, `settings.json`, `programs.json`, `opencode.json(c)`, `tui.json`, `plugins/`, `service.json`, or `AGENTS.md` by this specification. If M5 verifies that OpenCode requires a key in a config file, that is a separate approved change under D-002.
@@ -197,7 +197,7 @@ Normative behavior:
 
 Common requirements (both branches):
 - The prompt MUST render in **Windows PowerShell 5.1** and MUST NOT require PowerShell 7.
-- The active entry point is `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` (currently absent — Verified). The profile is sourced from the repo at prototype time and copied at integration.
+- The active entry point is `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` (currently absent — Verified). The profile is sourced from the repo at prototype time and copied at integration.
 - The prompt MUST be two lines: line 1 = directory + Git context; line 2 = `❯` (`U+276F`, yellow) followed by the command line. It MUST show a visible non-zero exit indicator on failure and MUST NOT print errors outside a Git repository or in a non-Git directory.
 - Color cues: directory in cyan `#00E5FF`, Git branch/state in magenta `#FF2E63` when dirty or in yellow `#FCE300` when clean, prompt glyph in yellow `#FCE300`, error marker in magenta `#FF2E63`. No color may be the only carrier of information (branch text/status symbols are always present).
 - The prompt MUST NOT slow down interactive input noticeably (no network calls, no background jobs, no per-prompt package-manager installs).
@@ -205,7 +205,7 @@ Common requirements (both branches):
 
 **Branch A — Starship (only if D-003 approves installing Starship):**
 - `starship/starship.toml` (TOML) defines palette colors and `format` / `[git_branch]` / `[directory]` / `[character]` modules using Starship's documented configuration (**Unverified locally**; Starship is absent).
-- Active config is copied to `%USERPROFILE%\.config\starship.toml`; the profile guards with `Get-Command starship -ErrorAction SilentlyContinue` and, only if found, sets `$env:STARSHIP_CONFIG` to that file and initializes Starship for PowerShell.
+- Active config is copied to `${STARSHIP_CONFIG_DIR}\starship.toml`; the profile guards with `Get-Command starship -ErrorAction SilentlyContinue` and, only if found, sets `$env:STARSHIP_CONFIG` to that file and initializes Starship for PowerShell.
 - If Starship is removed later, the guarded profile MUST leave an error-free plain PowerShell prompt.
 
 **Branch B — Pure PowerShell 5.1 (default if Starship is not approved):**
@@ -281,14 +281,14 @@ Bindings that MUST keep working inside `night-city` (all **Verified** in active 
 ## 12. Configuration Requirements — NFR-002 (normative detail)
 
 - **NFR-002 (Configuration isolation):**
-  - All NIGHT CITY artifacts are authored under the repo paths in the table above. Until the integration gate, no file under `%USERPROFILE%\.config\herdr-app`, `%USERPROFILE%\.config\opencode`, `%USERPROFILE%\Documents\WindowsPowerShell`, `%USERPROFILE%\.config\starship.toml`, or `%LOCALAPPDATA%` is created, modified, or deleted.
+  - All NIGHT CITY artifacts are authored under the repo paths in the table above. Until the integration gate, no file under `${HERDR_CONFIG_DIR}`, `${OPENCODE_CONFIG_DIR}`, `${POWERSHELL_CONFIG_DIR}`, `${STARSHIP_CONFIG_DIR}\starship.toml`, or application-owned local data directories is created, modified, or deleted.
   - Herdr-owned files (AGENTS.md, `.d.ts`, `frame/`, `icons/`, shipped layouts/mods/themes, `layouts/.state/`) MUST NOT be edited.
   - `layouts/agent-usage.json`, `mods/agent-usage*`, `keys.json`, `settings.json`, `shared.json`, `view.json`, OpenCode's `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `plugins/` MUST remain byte-identical through the NIGHT CITY integration (except any explicitly approved OpenCode config edit under D-002, which must be limited to the theme key).
-  - Exactly one source of truth per artifact: repo file → active copy. Integrated configs MUST NOT point back into the repo at runtime (Branch A copies `starship.toml` to `%USERPROFILE%\.config\starship.toml`; the profile contains no repo path).
+  - Exactly one source of truth per artifact: repo file → active copy. Integrated configs MUST NOT point back into the repo at runtime (Branch A copies `starship.toml` to `${STARSHIP_CONFIG_DIR}\starship.toml`; the profile contains no repo path).
   - Each staged JSON file MUST parse with PowerShell 5.1 `ConvertFrom-Json`, contain no secrets/credentials/tokens, and pass `tools/validate-night-city.ps1`.
 
 - **NFR-003 (Reversibility):**
-  - Before the first active write, a timestamped backup folder `backups/<YYYYMMDD-HHMMSS>/` MUST contain every existing target file (or a manifest line marking it absent). Because all four active targets are currently absent (Verified: no `night-city` layout/theme, no OpenCode themes dir, no PowerShell profile), the manifest MUST still record the pre-state listing for each target directory.
+  - Before the first active write, a timestamped backup folder `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/` MUST contain every existing target file (or a manifest line marking it absent). Because all four active targets are currently absent (Verified: no `night-city` layout/theme, no OpenCode themes dir, no PowerShell profile), the manifest MUST still record the pre-state listing for each target directory.
   - Rollback removes only the NIGHT CITY files listed in the manifest. Any file that existed before integration is restored from the backup. If a config file was edited under D-002, it is restored from backup.
   - Herdr escape hatch `ctrl-alt-shift-escape` is documented as an emergency reset; it is not the primary rollback (it also sets aside `keys.json` and switches to `main`).
 

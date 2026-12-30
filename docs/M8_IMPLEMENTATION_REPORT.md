@@ -15,7 +15,7 @@ Acceptance: AC-FR-009, AC-FR-011, AC-NFR-001, AC-NFR-004, AC-NFR-008, AC-NFR-009
 | `docs/FINAL_VALIDATION_REPORT.md` | created | Final gate summary and unresolved items |
 | `docs/PROTOTYPE_NOTES.md` | appended | M8 section; notes closed |
 
-Active app configurations were not changed by M8. Tests ran in an isolated Herdr home (`%LOCALAPPDATA%\Temp\opencode\herdr-night-city-m8`) with staged assets + copies of active `keys.json`/`settings.json`; active Herdr state remained `layout: agent-usage`, `errors: []`, zoom 1.0.
+Active app configurations were not changed by M8. Tests ran in an isolated Herdr home (`<temp>\herdr-night-city-m8`) with staged assets + copies of active `keys.json`/`settings.json`; active Herdr state remained `layout: agent-usage`, `errors: []`, zoom 1.0.
 
 ## 2. Test environment
 

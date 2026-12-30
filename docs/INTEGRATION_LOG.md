@@ -1,19 +1,19 @@
 # NIGHT CITY — Integration Log
 
 Date: 2026-12-29
-Repo: `C:\Users\meztli\Documents\Projects\night-city-herdr`
+Repo: `${NIGHT_CITY_WORKSPACE}`
 Gate: [I] Integration (authorized by the user's M3–M8 continuous-execution instruction; backup-first).
 
 ## 1. Backup
 
 | Item | Value |
 |---|---|
-| Backup directory | `backups/20261229-152936/` |
-| Manifest | `backups/20261229-152936/MANIFEST.txt` (created 2026-12-29 15:29:36 local) |
-| Herdr baseline | `baseline-herdr-app-sha256.txt` — 590 files under active `.config\herdr-app` (socket excluded) |
+| Backup directory | `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/` |
+| Manifest | `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt` (created 2026-12-29 15:29:36 local) |
+| Herdr baseline | `baseline-herdr-app-sha256.txt` — 590 files under active `${HERDR_CONFIG_DIR}` (socket excluded) |
 | OpenCode baseline | `baseline-opencode-protected-sha256.txt` — `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock` (6 entries; `plugins/` had no files) |
 | Source hashes | `source-sha256.txt` — 5 staged repo artifacts |
-| Pre-state of all targets | `[ABSENT]` for all six targets; parent directory `Documents\WindowsPowerShell` and `.config\opencode\themes` recorded absent; no pre-existing target files needed backup |
+| Pre-state of all targets | `[ABSENT]` for all six targets; parent directory `${POWERSHELL_CONFIG_DIR}` and `${OPENCODE_CONFIG_DIR}\themes` recorded absent; no pre-existing target files needed backup |
 
 Backup contains only manifest/hash lists — no secrets, auth, account, or service files.
 
@@ -21,12 +21,12 @@ Backup contains only manifest/hash lists — no secrets, auth, account, or servi
 
 | # | Repo source | Active destination | Active SHA-256 | Backup path |
 |---|---|---|---|---|
-| 1 | `herdr/themes/night-city.json` | `%USERPROFILE%\.config\herdr-app\themes\night-city.json` | `39C54C6768497180DD2F61E9123C0D08700A475486967FEBBA2845D4B02EE755` | N/A (absent) |
-| 2 | `herdr/layouts/night-city.json` | `%USERPROFILE%\.config\herdr-app\layouts\night-city.json` | `632AFDFE8EA38DE0ECF7FB48E36E035939986C99F90368924DD12185776A8846` | N/A (absent) |
-| 3 | `herdr/layouts/night-city.svg` | `%USERPROFILE%\.config\herdr-app\layouts\night-city.svg` | `960AC0F7AE3A4E8E4FA989318DA6E2180D92A831219AA3A23299C4BAADA01813` | N/A (absent) |
-| 4 | `powershell/profile.ps1` | `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | `C0941D9BEB9BC48CF49A19A423ED67C3486892258FFB5F2B28F28984330D81A8` | N/A (absent) |
-| 5 | `opencode/themes/night-city.json` | `%USERPROFILE%\.config\opencode\themes\night-city.json` | `765F45DC22F0ADAF6529235F021C825D9BD7A2C64ED845CF98892C29878074B0` | N/A (absent) |
-| 6 | generated selector (content in manifest) | `%USERPROFILE%\.config\opencode\cli.json` | `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8` | N/A (absent) |
+| 1 | `herdr/themes/night-city.json` | `${HERDR_CONFIG_DIR}\themes\night-city.json` | `39C54C6768497180DD2F61E9123C0D08700A475486967FEBBA2845D4B02EE755` | N/A (absent) |
+| 2 | `herdr/layouts/night-city.json` | `${HERDR_CONFIG_DIR}\layouts\night-city.json` | `632AFDFE8EA38DE0ECF7FB48E36E035939986C99F90368924DD12185776A8846` | N/A (absent) |
+| 3 | `herdr/layouts/night-city.svg` | `${HERDR_CONFIG_DIR}\layouts\night-city.svg` | `960AC0F7AE3A4E8E4FA989318DA6E2180D92A831219AA3A23299C4BAADA01813` | N/A (absent) |
+| 4 | `powershell/profile.ps1` | `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` | `C0941D9BEB9BC48CF49A19A423ED67C3486892258FFB5F2B28F28984330D81A8` | N/A (absent) |
+| 5 | `opencode/themes/night-city.json` | `${OPENCODE_CONFIG_DIR}\themes\night-city.json` | `765F45DC22F0ADAF6529235F021C825D9BD7A2C64ED845CF98892C29878074B0` | N/A (absent) |
+| 6 | generated selector (content in manifest) | `${OPENCODE_CONFIG_DIR}\cli.json` | `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8` | N/A (absent) |
 
 `cli.json` (114 bytes, UTF-8 no BOM, LF, trailing newline):
 
@@ -48,7 +48,7 @@ Not integrated: `starship/starship.toml` (Branch B), any Herdr mod, any keys/set
 |---|---|---|
 | Guard test IT-08 | Temp fixture with existing differing `herdr/themes/night-city.json`; run temp integration script | Exit 2, `STOP existing different file: herdr theme...`; fixture unchanged |
 | Dry run IT-08 | Clean temp fixture; script `-DryRun` | 6 `WOULD COPY`, 0 files created |
-| Initial integration | Guarded script copied 6 targets (byte-for-byte) | 6 targets written; parent dirs `Documents\WindowsPowerShell` and `.config\opencode\themes` created; exit 0 |
+| Initial integration | Guarded script copied 6 targets (byte-for-byte) | 6 targets written; parent dirs `${POWERSHELL_CONFIG_DIR}` and `${OPENCODE_CONFIG_DIR}\themes` created; exit 0 |
 | Immediate health | `herdr-app status`; active hashes | `layout: agent-usage`, `errors: []`; target hashes match expected |
 | Idempotence IT-07 | Re-ran integration script | 6 `SKIP identical`, `INTEGRATION complete: 0 target(s) written`, exit 0 |
 | Rollback drill | Removed 6 targets and 2 empty created dirs; health checks; re-ran integration script | Clean rollback (status `errors: []`, OpenCode clean/ponytail, PS stock prompt, protected hashes baseline); re-copy 6 targets byte-identical; night-city re-verified (`m7-reintegrated-night-city.png`); switched back to `agent-usage` (shared/view baseline) |
@@ -96,10 +96,67 @@ No shipped/source file and no protected config hash changed. No `*.error` files 
 
 1. Ensure layout is not `night-city`: `herdr-app do layout.switch --name agent-usage`.
 2. Delete the six active target files listed in §2.
-3. Remove `%USERPROFILE%\Documents\WindowsPowerShell` and `%USERPROFILE%\.config\opencode\themes` only if empty.
+3. Remove `${POWERSHELL_CONFIG_DIR}` and `${OPENCODE_CONFIG_DIR}\themes` only if empty.
 4. `opencode reload`; verify `opencode debug config` error-free and `opencode plugin list` → ponytail 5.3.3.
 5. Start a new `powershell.exe` → stock prompt/no error.
-6. `herdr-app status` → `errors: []`; rehash protected files against `backups/20261229-152936/`.
+6. `herdr-app status` → `errors: []`; rehash protected files against `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/`.
 7. Emergency escape hatch: `ctrl-alt-shift-escape` (built-in, non-rebindable) sets aside shown layout/keys and returns to `main`; not triggered during validation to avoid disturbing the active session.
 
 No step deletes unrelated files. Re-integration = rerun the same guarded copy from the staged repo files + new `cli.json` bytes (or copy from section 2 sources); the backup was not needed to restore pre-existing targets because all were absent.
+
+---
+
+# v1.1 - OpenCode Activity Indicators Integration
+
+Date: 2026-12-29 (path-preserving backup, idempotent redeployment, and integrity re-check 2026-12-30). Scope: add the local TUI-only plugin `night-city-activity` to the active OpenCode config. No Herdr, theme, PowerShell, Starship, or other OpenCode config file was changed.
+
+## 1. Backup
+
+**Path-preserving backup (primary):** `${NIGHT_CITY_BACKUP_DIR}/20261230-171113/`
+
+- `files/C/Users/<user>/.config/opencode/cli.json`: original active `${OPENCODE_CONFIG_DIR}\cli.json` (114 bytes) with its original directory structure preserved under `files/`.
+- `SHA256SUMS.txt`: `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8 *files/C/Users/<user>/.config/opencode/cli.json`.
+- `MANIFEST.txt`: scope, original absolute path, excluded protected files, absent-before-deploy plugin files, no-credentials statement, restore command.
+- Integrity verified: SHA-256 and 114-byte size of the backup file match the original and `SHA256SUMS.txt` (`v1.1` deployment proceeded only after this check).
+- The original bytes came from the pre-change capture `${NIGHT_CITY_BACKUP_DIR}/20261229-163800/cli.json.bak` (hash verified against the v1.0 baseline before copying into the path-preserving layout). That earlier backup is retained unchanged.
+- Pre-state: `plugins/` directory existed and was empty; `plugins/night-city-activity/` was ABSENT, so there was no existing plugin file to back up.
+
+**Initial pre-change capture (retained):** `${NIGHT_CITY_BACKUP_DIR}/20261229-163800/`
+
+- `cli.json.bak`: previous active `cli.json` (114 bytes, SHA-256 `1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8`).
+- `baseline-opencode-v11-sha256.txt`: pre-change hashes of `cli.json`, `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`.
+- `source-sha256.txt`: staged plugin source hashes at backup time.
+- No credentials, API keys, or tokens are included in either backup.
+
+## 2. Active changes
+
+| Target | Action | Post-change SHA-256 |
+|---|---|---|
+| `${OPENCODE_CONFIG_DIR}\cli.json` | modified: preserved `$schema` and `theme`; added `plugins: [{ package: "./plugins/night-city-activity", options: { animation: true, intervalMs: 160 } }]` | `882F6F3B501F33A6115FBA69725E982D03A05AFF7B56D31117937B212A2DAB77` |
+| `${OPENCODE_CONFIG_DIR}\plugins\night-city-activity\activity.ts` | created | `FCB34E55CE76886446BB4054367AEC54FACAACE3744F2383A6CD8FB895E99144` |
+| `${OPENCODE_CONFIG_DIR}\plugins\night-city-activity\tui.tsx` | created | `C921119B28B9E09CF24B6B1193E39D6398FB7C4BC741356F34BB9BC649B2CA9B` |
+
+Copied plugin files are byte-identical to `opencode/plugins/night-city-activity/` in the repo. The six protected files (`opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`) still match the backup baseline; only `cli.json` differs as intended. The active theme file also remains byte-identical to `opencode/themes/night-city.json`.
+
+On 2026-12-30, after verifying `${NIGHT_CITY_BACKUP_DIR}/20261230-171113/` integrity, the same staged plugin files and `cli.json` bytes were re-applied idempotently. Post-deploy hashes were unchanged, all six protected files still matched baseline, and the checks below passed again.
+
+## 3. Post-integration health checks
+
+| Check | Result |
+|---|---|
+| `opencode --version` | `v2.6.7` |
+| `opencode debug config` | 28,704 chars, 0 error/failed/invalid lines |
+| `opencode plugin list` | `ponytail 5.3.3` still listed; local `night-city-activity` also listed (`-  local  ...\plugins\night-city-activity`) |
+| `tools\validate-night-city.ps1` | VALIDATION PASSED, exit 0 (now includes plugin existence, palette, secret checks) |
+| `tools\validate-night-city.ps1 -SelfTest` | SELFTEST PASSED, exit 0 |
+| `bun run opencode\plugins\night-city-activity\activity.test.ts` | 13 checks passed |
+| Active OpenCode TUI/service | not restarted; running TUI predates the plugin and loads it on next restart/new TUI |
+| Isolated Herdr/OpenCode live validation | isolated homes only; see `docs/V1_1_VALIDATION_REPORT.md` and `docs/evidence/v1.1/` |
+
+## 4. Rollback
+
+1. Verify the backup first: compare `${NIGHT_CITY_BACKUP_DIR}\20261230-171113\files\C\Users\<user>\.config\opencode\cli.json` SHA-256 with `${NIGHT_CITY_BACKUP_DIR}\20261230-171113\SHA256SUMS.txt` (`1E913DB39A201431474B483F95463CF073332BFE7E7EF8893B66565A6461F2D8`).
+2. Copy that backup file to `${OPENCODE_CONFIG_DIR}\cli.json` (the older `${NIGHT_CITY_BACKUP_DIR}\20261229-163800\cli.json.bak` has the same bytes and remains a fallback).
+3. Delete `${OPENCODE_CONFIG_DIR}\plugins\night-city-activity\`.
+4. Verify `opencode debug config` is error-free and `opencode plugin list` lists `ponytail 5.3.3` without the local plugin.
+5. Restart the OpenCode TUI to drop the loaded plugin. No other active files are involved.

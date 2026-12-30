@@ -14,12 +14,12 @@ Scope: M1–M8 closeout for NIGHT CITY (Herdr theme/layout/preview, OpenCode V2 
 
 | Surface | Delivered | Active status |
 |---|---|---|
-| Herdr theme | `herdr/themes/night-city.json` | Integrated at `.config\herdr-app\themes\night-city.json`; `night-city` layout renders NIGHT CITY palette; `agent-usage` remains active and unchanged |
+| Herdr theme | `herdr/themes/night-city.json` | Integrated at `${HERDR_CONFIG_DIR}\themes\night-city.json`; `night-city` layout renders NIGHT CITY palette; `agent-usage` remains active and unchanged |
 | Herdr layout + preview | `herdr/layouts/night-city.json`, `night-city.svg` | Integrated; appears in Settings as **NIGHT CITY** with preview and `In use`; `errors: []` |
-| OpenCode theme | `opencode/themes/night-city.json` (V2, Gate 1 verified) | Integrated with new `.config\opencode\cli.json` selector; protected configs untouched; isolated TUI visibly themed; live TUI needs restart to adopt |
-| PowerShell prompt | `powershell/profile.ps1` (Branch B; no Starship) | Integrated at `Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`; PS 5.1 standalone/Herdr verified; render avg 10.69 ms non-repo, 62.07 ms dirty, 62.67 ms clean |
+| OpenCode theme | `opencode/themes/night-city.json` (V2, Gate 1 verified) | Integrated with new `${OPENCODE_CONFIG_DIR}\cli.json` selector; protected configs untouched; isolated TUI visibly themed; live TUI needs restart to adopt |
+| PowerShell prompt | `powershell/profile.ps1` (Branch B; no Starship) | Integrated at `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`; PS 5.1 standalone/Herdr verified; render avg 10.69 ms non-repo, 62.07 ms dirty, 62.67 ms clean |
 | Validator | `tools/validate-night-city.ps1` | PASS (scope: theme, layout, SVG, contrast, secrets, OpenCode V2 theme, prompt PS 5.1/contract, mods empty) |
-| Backup | `backups/20261229-152936/` | Manifest + Herdr 590-file baseline + OpenCode 6-file baseline + source hashes; all six targets were ABSENT pre-integration |
+| Backup | `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/` | Manifest + Herdr 590-file baseline + OpenCode 6-file baseline + source hashes; all six targets were ABSENT pre-integration |
 
 Full file hashes and logs: `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md`, `docs/PROTOTYPE_NOTES.md`, `docs/M3_IMPLEMENTATION_REPORT.md` … `docs/M8_IMPLEMENTATION_REPORT.md`.
 
@@ -67,22 +67,22 @@ Full file hashes and logs: `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md
 5. **AC-FR-009 display limits:** verify exact 1440×900, 1920×1080, 2560×1440 on a display that permits them; confirm whether zoom 3.0 viewport clipping is acceptable as stock Herdr behavior (or revise the criterion).
 6. **AC-FR-010 active TUI:** restart (or open a fresh) OpenCode TUI in the active user session and confirm NIGHT CITY theme applies; existing live TUI was intentionally left untouched.
 7. **Subjective checks:** typing-latency comparison against `agent-usage`; review OpenCode reload transient noted in `docs/VALIDATION_REPORT.md` §9.
-8. **Rollback safety:** if any active change is desired later, reuse `backups/20261229-152936/MANIFEST.txt`; all six targets were absent pre-integration, so rollback = remove six files + remove empty created dirs, then health-check.
+8. **Rollback safety:** if any active change is desired later, reuse `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`; all six targets were absent pre-integration, so rollback = remove six files + remove empty created dirs, then health-check.
 
 ## 6. Rollback quick reference
 
 1. `herdr-app do layout.switch --name agent-usage`
 2. Delete:
-   - `%USERPROFILE%\.config\herdr-app\themes\night-city.json`
-   - `%USERPROFILE%\.config\herdr-app\layouts\night-city.json`
-   - `%USERPROFILE%\.config\herdr-app\layouts\night-city.svg`
-   - `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`
-   - `%USERPROFILE%\.config\opencode\themes\night-city.json`
-   - `%USERPROFILE%\.config\opencode\cli.json`
-3. Remove `Documents\WindowsPowerShell` and `.config\opencode\themes` only if empty.
+   - `${HERDR_CONFIG_DIR}\themes\night-city.json`
+   - `${HERDR_CONFIG_DIR}\layouts\night-city.json`
+   - `${HERDR_CONFIG_DIR}\layouts\night-city.svg`
+   - `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`
+   - `${OPENCODE_CONFIG_DIR}\themes\night-city.json`
+   - `${OPENCODE_CONFIG_DIR}\cli.json`
+3. Remove `${POWERSHELL_CONFIG_DIR}` and `${OPENCODE_CONFIG_DIR}\themes` only if empty.
 4. `opencode reload`; verify `opencode debug config` error-free and `opencode plugin list` lists `ponytail 5.3.3`.
 5. New `powershell.exe` → stock prompt, no error.
-6. `herdr-app status` → `errors: []`; re-hash protected files against `backups/20261229-152936/`.
+6. `herdr-app status` → `errors: []`; re-hash protected files against `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/`.
 7. Do not delete app-managed runtime files (`mods/tabs/jsconfig.json`, `gpui-kit.d.ts`, `data/*`) as part of NIGHT CITY rollback; they are gpui-shell/Herdr-generated, not NIGHT CITY targets.
 
 Full details: `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md`, `docs/M7_IMPLEMENTATION_REPORT.md` §8.

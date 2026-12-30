@@ -8,10 +8,10 @@ NIGHT CITY never replaces an application layer. Each artifact stays inside the e
 
 | Layer | Owner | NIGHT CITY touches | NIGHT CITY must not touch |
 |---|---|---|---|
-| Herdr UI (`herdr-app` 0.1.21) | Herdr app, `%USERPROFILE%\.config\herdr-app` | New theme `night-city.json`, new layout `night-city.json`, its preview SVG; uses shipped mods `spaces`, `agents`, `tabs`, `pane`, `toast` | Herdr-owned generated/shipped files, `layouts/agent-usage.json`, user mods `agent-usage*`, `keys.json`, `settings.json`, `shared.json` |
-| herdr-core (`hc` 0.1.23) | herdr-core, `%LOCALAPPDATA%\herdr-core\default` | Nothing | Everything |
-| OpenCode 2.6.7 | OpenCode, `%USERPROFILE%\.config\opencode` | Optional theme file `themes/night-city.json` **only if** verified supported; possibly a theme selector key in a config file under D-002 | `service.json`, `auth.json`, `account.json`, providers/models, `plugins/`, `ponytail`, `tui.json`, data/cache/state dirs |
-| Windows Shell | Windows PowerShell 5.1 / Windows | `Microsoft.PowerShell_profile.ps1` (currently absent); optional `~/.config/starship.toml` | Windows Terminal settings, PS 7, system PATH, Scoop state (except an approved Starship install), other profile files |
+| Herdr UI (`herdr-app` 0.1.21) | Herdr app, `${HERDR_CONFIG_DIR}` | New theme `night-city.json`, new layout `night-city.json`, its preview SVG; uses shipped mods `spaces`, `agents`, `tabs`, `pane`, `toast` | Herdr-owned generated/shipped files, `layouts/agent-usage.json`, user mods `agent-usage*`, `keys.json`, `settings.json`, `shared.json` |
+| herdr-core (`hc` 0.1.23) | herdr-core, `${HERDR_CORE_DATA_DIR}` | Nothing | Everything |
+| OpenCode 2.6.7 | OpenCode, `${OPENCODE_CONFIG_DIR}` | Optional theme file `themes/night-city.json` **only if** verified supported; possibly a theme selector key in a config file under D-002 | `service.json`, `auth.json`, `account.json`, providers/models, `plugins/`, `ponytail`, `tui.json`, data/cache/state dirs |
+| Windows Shell | Windows PowerShell 5.1 / Windows | `Microsoft.PowerShell_profile.ps1` (currently absent); optional `${STARSHIP_CONFIG_DIR}/starship.toml` | Windows Terminal settings, PS 7, system PATH, Scoop state (except an approved Starship install), other profile files |
 | Repo (staging + tooling) | This project | `herdr/`, `opencode/themes/`, `starship/`, `powershell/`, `tools/`, `backups/`, `docs/` | Application directories before the integration gate |
 
 ```
@@ -100,13 +100,13 @@ Naming the theme `night-city` to match the layout name makes Herdr treat it as t
 
 **Branch A — Starship** (requires explicit approval to install, e.g. `scoop install starship`):
 - Staged: `starship/starship.toml` and `powershell/profile.ps1`.
-- Integrated: `%USERPROFILE%\.config\starship.toml` and `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`.
+- Integrated: `${STARSHIP_CONFIG_DIR}\starship.toml` and `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`.
 - Profile contract: idempotent; guarded by `Get-Command starship -ErrorAction SilentlyContinue`; sets `STARSHIP_CONFIG` to the absolute integrated path; runs Starship's PowerShell init; does nothing (no error) if Starship is missing.
 - All Starship format/init assumptions are **Unverified** until installed; recorded in `docs/API_CONTRACTS.md`.
 
 **Branch B — Pure PowerShell 5.1** (no new dependency; default if Starship is not approved):
 - Staged: `powershell/profile.ps1` only.
-- Integrated: `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`.
+- Integrated: `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`.
 - Profile contract: defines only a `prompt` function plus the minimal helper it uses; local `git` calls only in detected repositories; no modules, no network, no PS 7 syntax.
 
 Only one branch is integrated. The profile is absent today, so rollback of either branch is file removal plus restoring the backup manifest state.
@@ -115,20 +115,20 @@ Only one branch is integrated. The profile is absent today, so rollback of eithe
 
 | File | Owner | NIGHT CITY policy |
 |---|---|---|
-| `~/.config/herdr-app/layouts/night-city.json`, `.svg` | User (new) | Created from repo; NIGHT CITY owns |
-| `~/.config/herdr-app/themes/night-city.json` | User (new) | Created from repo; NIGHT CITY owns |
-| `~/.config/herdr-app/layouts/agent-usage.json` | User (existing custom) | Read-only for this project |
-| `~/.config/herdr-app/mods/agent-usage*` | User (existing custom) | Read-only |
-| `~/.config/herdr-app/keys.json`, `settings.json` | User | Read-only for this project |
-| `~/.config/herdr-app/shared.json`, `view.json`, `window.json`, `data/`, `frame/`, `icons/`, `layouts/.state/` | Herdr app / mods | Never touched |
-| `~/.config/herdr-app/AGENTS.md`, `*.d.ts`, shipped layouts/mods/themes | Herdr app (regenerated) | Never edited |
-| `~/.config/opencode/opencode.json(c)`, `tui.json`, `plugins/`, `package.json` | User / OpenCode | Untouched unless D-002 approves a theme selector edit |
-| `~/.config/opencode/themes/night-city.json` | User (new, conditional) | Created from repo only if verified |
-| `~/.config/starship.toml` | User (new, Branch A) | Created from repo |
-| `Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` | User (new) | Created from repo; never overwritten if present without a merge decision |
+| `${HERDR_CONFIG_DIR}/layouts/night-city.json`, `.svg` | User (new) | Created from repo; NIGHT CITY owns |
+| `${HERDR_CONFIG_DIR}/themes/night-city.json` | User (new) | Created from repo; NIGHT CITY owns |
+| `${HERDR_CONFIG_DIR}/layouts/agent-usage.json` | User (existing custom) | Read-only for this project |
+| `${HERDR_CONFIG_DIR}/mods/agent-usage*` | User (existing custom) | Read-only |
+| `${HERDR_CONFIG_DIR}/keys.json`, `settings.json` | User | Read-only for this project |
+| `${HERDR_CONFIG_DIR}/shared.json`, `view.json`, `window.json`, `data/`, `frame/`, `icons/`, `layouts/.state/` | Herdr app / mods | Never touched |
+| `${HERDR_CONFIG_DIR}/AGENTS.md`, `*.d.ts`, shipped layouts/mods/themes | Herdr app (regenerated) | Never edited |
+| `${OPENCODE_CONFIG_DIR}/opencode.json(c)`, `tui.json`, `plugins/`, `package.json` | User / OpenCode | Untouched unless D-002 approves a theme selector edit |
+| `${OPENCODE_CONFIG_DIR}/themes/night-city.json` | User (new, conditional) | Created from repo only if verified |
+| `${STARSHIP_CONFIG_DIR}/starship.toml` | User (new, Branch A) | Created from repo |
+| `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` | User (new) | Created from repo; never overwritten if present without a merge decision |
 | Repo `herdr/`, `opencode/themes/`, `starship/`, `powershell/`, `tools/`, `docs/`, `backups/` | This project | Staging, validation, documentation |
 
-One source of truth: the repo file is authored and validated; the active file is a byte copy. Runtime references to the repo path are forbidden (Starship config is copied to `%USERPROFILE%\.config\starship.toml`).
+One source of truth: the repo file is authored and validated; the active file is a byte copy. Runtime references to the repo path are forbidden (Starship config is copied to `${STARSHIP_CONFIG_DIR}\starship.toml`).
 
 ## 6. Component Dependencies
 
@@ -157,7 +157,7 @@ Validator script ──reads only──► staged files (no app dependencies)
 
 1. **Authoring:** NIGHT CITY files are written in the repo.
 2. **Static validation:** `tools/validate-night-city.ps1` parses JSON, checks hex/ANSI/schema essentials, checks palette parity across Herdr and (if present) OpenCode/prompt files, and scans staged text for secret patterns. It reads only.
-3. **Backup:** integration creates `backups/<timestamp>/` and records every target's pre-state (present → copy; absent → manifest line).
+3. **Backup:** integration creates `${NIGHT_CITY_BACKUP_DIR}/<timestamp>/` and records every target's pre-state (present → copy; absent → manifest line).
 4. **Integration:** files are copied to the active destinations listed in SPEC; nothing is merged except a separately approved keys fragment or OpenCode selector (neither in v1 default).
 5. **Runtime (Herdr):** app loads `layouts/night-city.json` → reads `theme: "night-city"` → loads `themes/night-city.json`; shipped mods read live `spaces()`, `agents()`, `panes()` and draw with theme colors. Agent status flows OpenCode/agent → OSC 7501 → herdr-core → `herdr` API → shipped mods/toasts. The layout does not own or transform that data.
 6. **Runtime (OpenCode):** OpenCode reads its theme file/selector at startup/reload; no NIGHT CITY process runs.
@@ -189,7 +189,7 @@ Two gates per `AGENTS.md`:
 **Prototype gate (repo only):** author files → static validation → (if any mod) `herdr-app check <mod>` → review against acceptance criteria that can be checked statically. No active writes.
 
 **Integration gate (after explicit approval):**
-1. Create `backups/<YYYYMMDD-HHMMSS>/` with a `MANIFEST.txt` listing each target, whether it existed, and the backup path.
+1. Create `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/` with a `MANIFEST.txt` listing each target, whether it existed, and the backup path.
 2. Copy validated files to the destinations in SPEC. Order: theme → layout JSON → preview SVG → (Branch A/B) prompt files → OpenCode theme last (only after Gate 1 passes).
 3. Never overwrite an unexpected existing target silently: if a destination exists and differs from the staged file, stop and record it for a merge decision.
 4. Verify immediately after: `herdr-app status` (errors empty), switch to `night-city`, `herdr-app shot`, typing test, `opencode debug config`/`plugin list` if touched, real PowerShell 5.1 prompt test.
@@ -204,7 +204,7 @@ Two gates per `AGENTS.md`:
 
 | Trigger | Rollback scope | Procedure |
 |---|---|---|
-| Invalid layout/theme after integration | Herdr artifacts | Restore prior state from `backups/<ts>/` (delete newly added files; restore any replaced ones). Emergency: `ctrl-alt-shift-escape`, then select `agent-usage`/`main` |
+| Invalid layout/theme after integration | Herdr artifacts | Restore prior state from `${NIGHT_CITY_BACKUP_DIR}/<ts>/` (delete newly added files; restore any replaced ones). Emergency: `ctrl-alt-shift-escape`, then select `agent-usage`/`main` |
 | OpenCode theme rejected or unwanted | OpenCode artifact (+ selector edit if any) | Delete integrated theme file; restore backed-up config; `opencode reload`; verify `opencode debug config` and plugins |
 | Prompt breaks shell | PowerShell profile (+ Branch A config) | Remove profile (it was absent before) or restore backup; if Starship was installed and approved for removal, `scoop uninstall starship`; open a new shell to confirm |
 | Herdr removes/renames shipped mod | Herdr layout | The layout shows the missing mod error; stop and update spec/milestone rather than patching shipped mods |

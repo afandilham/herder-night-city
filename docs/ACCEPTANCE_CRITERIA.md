@@ -53,7 +53,7 @@ Requirement text lives in `SPEC.md`; this file is the pass/fail contract.
 
 ### AC-FR-004 — Terminal tabs and pane styling
 - **Expected behavior:** tab strip (36 px, `tabs` mod) above the active tab; pane frames gap 6, radius 6, border 1 px `border`, focused border 1 px `accent`, pane header 28 px top always using shipped `pane` mod.
-- **Verification procedure:** [I] In `night-city`: create 3 tabs, split a pane right and down, zoom/unzoom, drag a pane, open a full-screen program (e.g. `opencode` or `vim`/`nano` if available), and a long-output command (`Get-ChildItem -Recurse $env:USERPROFILE | Select-Object -First 200`). Capture screenshots in single, split, zoomed, and full-screen states.
+- **Verification procedure:** [I] In `night-city`: create 3 tabs, split a pane right and down, zoom/unzoom, drag a pane, open a full-screen program (e.g. `opencode` or `vim`/`nano` if available), and a long-output command (`Get-ChildItem -Recurse ${NIGHT_CITY_WORKSPACE} | Select-Object -First 200`). Capture screenshots in single, split, zoomed, and full-screen states.
 - **Expected result:** tabs show/select/close/rename; split panes show 6 px gaps with 6 px radius; focused pane has yellow border; header shows title/folder/branch/controls without overlap; full-screen and long output render legibly with no color-bleed in padding; input and selection work.
 - **Failure conditions:** header text/controls clipped or overlapping, focus border missing or wrong color, full-screen program unreadable, padding visibly broken, tab strip/tab behavior regressed, or terminal rendering modified by NIGHT CITY.
 
@@ -114,7 +114,7 @@ Requirement text lives in `SPEC.md`; this file is the pass/fail contract.
 - **Failure conditions:** any protected file changed, any repo path referenced by an integrated file, or any active change made during [P].
 
 ### AC-NFR-003 — Reversibility
-- **Verification procedure:** [I] Before integration confirm `backups/<YYYYMMDD-HHMMSS>/MANIFEST.txt` lists every target pre-state. After successful validation, perform a documented rollback drill: remove NIGHT CITY files, restore any backed-up config, switch Herdr back to `agent-usage`, open a new shell, re-check `herdr-app status`, then re-integrate from repo and re-verify AC-FR-001/002.
+- **Verification procedure:** [I] Before integration confirm `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/MANIFEST.txt` lists every target pre-state. After successful validation, perform a documented rollback drill: remove NIGHT CITY files, restore any backed-up config, switch Herdr back to `agent-usage`, open a new shell, re-check `herdr-app status`, then re-integrate from repo and re-verify AC-FR-001/002.
 - **Expected result:** rollback drill returns the system to pre-integration state with zero errors; re-integration restores NIGHT CITY; manifest matches actual files.
 - **Failure conditions:** missing backup or manifest entry, rollback removes unrelated files, post-rollback errors, or re-integration not reproducible.
 

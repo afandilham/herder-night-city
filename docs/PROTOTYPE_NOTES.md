@@ -22,9 +22,9 @@ No files were created under `herdr/mods/` (empty, confirmed by validator).
 
 Re-read/checked:
 - Approved specs: `SPEC.md`, `docs/DESIGN_SYSTEM.md`, `docs/API_CONTRACTS.md`, `docs/ACCEPTANCE_CRITERIA.md`, `IMPLEMENTATION_PLAN.md` (M1).
-- Installed Herdr manual `%USERPROFILE%\.config\herdr-app\AGENTS.md` (theme fields, layout nodes, pane frames, root-only look, title/preview, theme-name scoping, `HERDR_APP_HOME`).
+- Installed Herdr manual `${HERDR_CONFIG_DIR}\AGENTS.md` (theme fields, layout nodes, pane frames, root-only look, title/preview, theme-name scoping, `HERDR_APP_HOME`).
 - Installed shipped layouts `main.json` / `win98.json` and shipped themes `atom-one-dark.json` / `win98.json` (read-only) for real-world field usage.
-- `herdr-app --help`: confirmed `Home: ~/.config/herdr-app (HERDR_APP_HOME picks another)`.
+- `herdr-app --help`: confirmed `Home: ${HERDR_CONFIG_DIR} (HERDR_APP_HOME picks another)`.
 - `herdr-app commands` (JSON): confirmed `layout.switch (name)`, `layout.toggle (id)`, `layout.resize (id, px, weight)`, `layout.reset (name)`, `overlay.close (id)`, `app.quit ()`.
 - `mod.json` of `spaces`, `agents`, `tabs`, `pane`, `toast`: all exist, `place: none`; usable in a personal layout.
 
@@ -35,7 +35,7 @@ Live API confirmations (in an isolated app home):
 
 ### 3. Isolation method and "no overwrite" confirmation
 
-- A separate Herdr app home was created at `%LOCALAPPDATA%\Temp\opencode\herdr-night-city-m1` and the three staged artifacts were copied into its `layouts/` and `themes/` folders. `herdr-app.exe` was launched with `HERDR_APP_HOME` pointed at that folder. Herdr initialized that home with its own shipped files; nothing outside the temp folder and the repo was written.
+- A separate Herdr app home was created at `<temp>\herdr-night-city-m1` and the three staged artifacts were copied into its `layouts/` and `themes/` folders. `herdr-app.exe` was launched with `HERDR_APP_HOME` pointed at that folder. Herdr initialized that home with its own shipped files; nothing outside the temp folder and the repo was written.
 - The first-run welcome overlay was dismissed in the isolated home by seeding `shared.json` with `frame.welcomed: "skipped"` (isolated home only) and relaunching.
 - The isolated app was quit (`app.quit`) and the temp home deleted after capture. Only the user's original `herdr-app` process remains.
 - Active Herdr home verification after the run:
@@ -86,7 +86,7 @@ Screenshot: `docs/evidence/m1-default.png` (isolated home, one space with two Po
 3. **Display scaling:** physical screenshot is 1600×1031; logical proportions assume 125 % scaling. The 1440×900 reference proportion was not captured in M1 (window was not resized, to avoid altering shared window state in the isolated home).
 4. **Welcome overlay:** first launch of a fresh isolated home shows the Herdr welcome overlay over the layout; it was skipped in the isolated home only. This is Herdr first-run behavior, not a NIGHT CITY artifact.
 5. **Validator limits:** it validates the documented Herdr theme/layout subset and DESIGN_SYSTEM palette; it is not a full JSON Schema and does not validate every Herdr field. `herdr-app status` is the final authority. `opencode`/`starship`/`powershell` checks are stubs that activate only when those artifacts exist (M5/M6).
-6. **Tooling:** no package manager/test framework was added; tests ran with PS 5.1 built-ins. Hashes of the protected active files are in temp (`%LOCALAPPDATA%\Temp\opencode\m1-baseline\protected-before.sha256` / `protected-after.sha256`), not in the repo.
+6. **Tooling:** no package manager/test framework was added; tests ran with PS 5.1 built-ins. Hashes of the protected active files are in temp (`<temp>\m1-baseline\protected-before.sha256` / `protected-after.sha256`), not in the repo.
 7. **No integration performed:** nothing was copied to the active Herdr home, and the active layout remains `agent-usage`. [I] gate items from M1 (active integration, `docs/INTEGRATION_LOG.md`) are deferred to M7 per plan.
 
 ### 7. M1 status
@@ -100,7 +100,7 @@ Screenshot: `docs/evidence/m1-default.png` (isolated home, one space with two Po
 ## M2 — Sidebar and Navigation
 
 Date: 2026-12-28
-Scope: M2 prototype gate [P] plus live verification in a throwaway isolated Herdr home (`%LOCALAPPDATA%\Temp\opencode\herdr-night-city-m2`) using Herdr app 0.1.21. The isolated home held copies of the staged theme/layout/SVG plus copies of the user's active `keys.json` and `settings.json`; it was deleted after capture. No active configuration was created, modified, or deleted. M3 was not started.
+Scope: M2 prototype gate [P] plus live verification in a throwaway isolated Herdr home (`<temp>\herdr-night-city-m2`) using Herdr app 0.1.21. The isolated home held copies of the staged theme/layout/SVG plus copies of the user's active `keys.json` and `settings.json`; it was deleted after capture. No active configuration was created, modified, or deleted. M3 was not started.
 
 ### 1. Changes
 
@@ -164,7 +164,7 @@ No changes to `herdr/themes/night-city.json`, `herdr/layouts/night-city.svg`, `t
 
 ## M3 — Terminal Tabs and Pane Styling
 
-Date: 2026-12-29. Scope: [P] validator plus isolated Herdr 0.1.21 verification in `%LOCALAPPDATA%\Temp\opencode\herdr-night-city-m3` (seeded staged theme/layout/SVG + copies of active `keys.json`/`settings.json`; unique `HC_SESSION`; test cores stopped after; active app unaffected).
+Date: 2026-12-29. Scope: [P] validator plus isolated Herdr 0.1.21 verification in `<temp>\herdr-night-city-m3` (seeded staged theme/layout/SVG + copies of active `keys.json`/`settings.json`; unique `HC_SESSION`; test cores stopped after; active app unaffected).
 
 - **Changes:** No staged artifact change was required. `herdr/layouts/night-city.json` already carried the verified tabs block (36 px, `tabs` mod) and terminal block (`tab: active`, pane gap 6, radius 6, border 1 px `border`, focus 1 px `accent`, header 28 px top always using shipped `pane` mod). `herdr/layouts/night-city.svg` already depicted pane framing and header; unchanged. Evidence added under `docs/evidence/m3-*.png`; report added at `docs/M3_IMPLEMENTATION_REPORT.md`.
 - **Isolated live checks:** `space.new`; `tab.new Build`; `tab.new Logs`; `tab.rename`; `tab.select --index`; `tab.close --id <id> --confirmed true`; `pane.split --direction right` and `down`; focus accent border visible; headers show title/folder/controls without overlap; `pane.zoom` twice (zoom/unzoom); 150-line long output and `terminal.scroll --lines -8` verified scrollback; full-screen `opencode --standalone` legible; `status.errors: []` throughout.
@@ -197,9 +197,9 @@ Date: 2026-12-29. D-003 resolved as **Branch B**: Starship absent, no dependency
 
 ## M7 — Full Integration
 
-Date: 2026-12-29. Authorized active integration executed with backup first: `backups/20261229-152936/` (`MANIFEST.txt`, `baseline-herdr-app-sha256.txt` 590 files, `baseline-opencode-protected-sha256.txt` 6 entries, `source-sha256.txt` 5 sources).
+Date: 2026-12-29. Authorized active integration executed with backup first: `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/` (`MANIFEST.txt`, `baseline-herdr-app-sha256.txt` 590 files, `baseline-opencode-protected-sha256.txt` 6 entries, `source-sha256.txt` 5 sources).
 
-- **Integrated (6 new files, all pre-state ABSENT):** active Herdr `themes/night-city.json`, `layouts/night-city.json`, `layouts/night-city.svg`; `Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1`; OpenCode `themes/night-city.json`, `cli.json` (approved selector, 114 bytes, SHA-256 `1E913DB3…F2D8`).
+- **Integrated (6 new files, all pre-state ABSENT):** active Herdr `themes/night-city.json`, `layouts/night-city.json`, `layouts/night-city.svg`; `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`; OpenCode `themes/night-city.json`, `cli.json` (approved selector, 114 bytes, SHA-256 `1E913DB3…F2D8`).
 - **Guard/idempotence:** integration script (temp, not a repo artifact) refuses to overwrite any existing differing target (tested on temp fixture, exit 2); second run SKIP identical for all six and wrote 0 files. No protected config file was edited.
 - **Active checks:** `herdr-app status` `errors: []` before/after switch cycles; layout switch cycle `agent-usage → night-city → agent-usage → main → agent-usage` OK; `shared.json` returned to baseline hash `F7F2920B…E280` and `view.json` stayed `DC820D7F…45A3`; screenshots `m7-active-night-city.png`, `m7-active-agent-usage.png`, `m7-active-main.png`; OpenCode `v2.6.7`, `debug config` error-free (same 2 documents), `plugin list` → ponytail 5.3.3, `reload` OK; active profile loads standalone (PS 5.1, two-line colored prompt, `main` in temp Git demo).
 - **Rollback drill + re-integration:** six targets and the two empty created directories removed; status `errors: []`, layout `agent-usage`, OpenCode clean (ponytail), standalone PS stock prompt, baseline protected hashes identical; re-integration copied all six byte-identically; night-city re-verified (`m7-reintegrated-night-city.png`), then switched back to `agent-usage` (shared/view baseline). Details in `docs/INTEGRATION_LOG.md` and `docs/VALIDATION_REPORT.md`.

@@ -1,7 +1,7 @@
 # NIGHT CITY — Product Requirements Document (PRD)
 
 Status: Phase 2 specification, awaiting approval. Nothing in this document has been applied to an active application configuration.
-Sources: `docs/DISCOVERY.md` (technical source of truth), installed Herdr 0.1.21 manual (`~/.config/herdr-app/AGENTS.md`), `herdr.d.ts`, active `keys.json` / `settings.json`.
+Sources: `docs/DISCOVERY.md` (technical source of truth), installed Herdr 0.1.21 manual (`${HERDR_CONFIG_DIR}/AGENTS.md`), `herdr.d.ts`, active `keys.json` / `settings.json`.
 
 Fact labels used across all Phase 2 documents:
 - **Verified** — observed on this machine (DISCOVERY.md or read-only inspection of installed files).
@@ -19,14 +19,14 @@ It is not a game skin, not a new terminal emulator, and not a plugin ecosystem. 
 | Item | Verified state | Impact |
 |---|---|---|
 | OS / shell | Windows; Windows PowerShell 5.1.26100.7019; PowerShell 7 absent | All scripts and profile must run on 5.1 |
-| Herdr app | 0.1.21 at `%LOCALAPPDATA%\Programs\herdr-app\herdr-app.exe` | Theme/layout target |
-| herdr-core (`hc`) | 0.1.23 at `%LOCALAPPDATA%\Programs\herdr-core\hc.exe` | Runs terminals/agents; unchanged |
-| Herdr app home | `%USERPROFILE%\.config\herdr-app` | Integration destination for theme/layout |
+| Herdr app | 0.1.21 at `${HERDR_APP_INSTALL_DIR}\herdr-app.exe` | Theme/layout target |
+| herdr-core (`hc`) | 0.1.23 at `${HERDR_CORE_INSTALL_DIR}\hc.exe` | Runs terminals/agents; unchanged |
+| Herdr app home | `${HERDR_CONFIG_DIR}` | Integration destination for theme/layout |
 | Active Herdr layout | `agent-usage` (user clone) with user mods `agent-usage*` | Must be preserved and remain usable |
-| OpenCode | 2.6.7, config `%USERPROFILE%\.config\opencode`; `opencode.json` + `opencode.jsonc` both loaded; plugin `ponytail` 5.3.3 | Theme target; config ambiguity must not be disturbed |
+| OpenCode | 2.6.7, config `${OPENCODE_CONFIG_DIR}`; `opencode.json` + `opencode.jsonc` both loaded; plugin `ponytail` 5.3.3 | Theme target; config ambiguity must not be disturbed |
 | Windows Terminal | 1.23.20211.0 installed | Optional host for the PowerShell prompt; not themed by this project |
 | Starship | Not installed; no profile scripts exist | Prompt approach depends on approval to install Starship or use a pure PowerShell prompt |
-| Repo | `C:\Users\meztli\Documents\Projects\night-city-herdr`, not a git repo | Isolated staging area |
+| Repo | `${NIGHT_CITY_WORKSPACE}`, not a git repo | Isolated staging area |
 
 Target display assumption (**Unverified**): a single Windows desktop at 1920×1080 or 2560×1440, 100 % scaling. Behavior at other DPI/scaling is covered only through Herdr's own zoom.
 
@@ -90,7 +90,7 @@ Target display assumption (**Unverified**): a single Windows desktop at 1920×10
 - `opencode/themes/night-city.json` **only if** OpenCode 2.6.7 theme support is verified; otherwise documented limitation.
 - `starship/starship.toml` + `powershell/profile.ps1` (Branch A: Starship approved and installed) **or** `powershell/profile.ps1` only (Branch B: pure PowerShell 5.1 prompt).
 - `tools/validate-night-city.ps1` (zero-dependency validator, PS 5.1, self-test mode).
-- Documentation and backups (`backups/<timestamp>/`, prototype/integration/validation reports).
+- Documentation and backups (`${NIGHT_CITY_BACKUP_DIR}/<timestamp>/`, prototype/integration/validation reports).
 
 ### Out of scope
 - Editing or restyling the existing `agent-usage` layout, its mods, or its `keys.json` section.
@@ -142,7 +142,7 @@ Target display assumption (**Unverified**): a single Windows desktop at 1920×10
 | A-3 | OpenCode inherits terminal fonts/background from the hosting Herdr terminal | Unverified; visual check in M5 |
 | A-4 | Starship's official config format and `starship init powershell` work under Windows PowerShell 5.1 | Unverified (not installed); confirmed in M6 if Branch A chosen |
 | A-5 | A Herdr window can be sized to at least 1024×700 for responsive checks | Unverified until test; minimum window size undocumented |
-| A-6 | The repo path is stable during the project; integrated configs must not reference the repo path at runtime | Proposed; prompt config is copied to `%USERPROFILE%\.config\starship.toml` |
+| A-6 | The repo path is stable during the project; integrated configs must not reference the repo path at runtime | Proposed; prompt config is copied to `${STARSHIP_CONFIG_DIR}\starship.toml` |
 
 ## 10. Open Decisions (blockers or branch points)
 

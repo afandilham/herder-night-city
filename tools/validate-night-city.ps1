@@ -572,6 +572,18 @@ foreach ($rel in $optional) {
     }
 }
 
+$pluginFiles = @(
+    'opencode\plugins\night-city-activity\activity.ts',
+    'opencode\plugins\night-city-activity\tui.tsx',
+    'opencode\plugins\night-city-activity\activity.test.ts'
+)
+foreach ($rel in $pluginFiles) {
+    $path = Join-Path $Root $rel
+    if (Test-Path -LiteralPath $path) { Add-Result "$rel (exists)" @() } else { Add-Result "$rel (exists)" @('missing file') }
+    Add-Result "$rel (palette)" @(Find-UnknownPaletteHex $path)
+    Add-Result "$rel (secrets)" @(Test-SecretScan $path)
+}
+
 $modsDir = Join-Path $Root 'herdr\mods'
 if (Test-Path -LiteralPath $modsDir) {
     $modFiles = @(Get-ChildItem -LiteralPath $modsDir -Recurse -Force -File)

@@ -1,0 +1,47 @@
+﻿
+[16:43:31] === setup done; launching isolated Herdr app ===
+[16:43:32] herdr status: layout=night-city errors=0
+[16:43:34] terminal=t1
+[16:43:36] opencode ready=True
+[16:43:37] --- THINKING ---
+[16:43:38] thinking[1] token=25C8 Thinking shot=v11-thinking-1.png 117269 bytes
+[16:43:38] thinking[2] token=25C6 Thinking shot=v11-thinking-2.png 117145 bytes
+[16:43:39] thinking[3] token=25C8 Thinking shot=v11-thinking-3.png 117169 bytes
+[16:44:28] wait completed=True
+[16:44:28] --- READING ---
+[16:44:34] reading token=25C7 Reading shot=v11-reading.png 157585 bytes
+[16:45:02] read completed=True token=2713 Completed
+[16:45:02] completed shot=v11-completed.png 183150 bytes
+[16:45:02] --- SEARCHING ---
+[16:45:10] searching token=2315 Searching shot=v11-searching.png 213116 bytes
+[16:45:13] search completed=True
+[16:45:13] --- EDITING ---
+[16:45:21] editing token=2318 Editing shot=v11-editing.png 247646 bytes
+[16:45:27] edit completed=True
+[16:45:27] --- EXECUTING ---
+[16:45:31] executing token=2699 Executing tools shot=v11-executing.png 255632 bytes
+[16:45:40] execute completed=True
+[16:45:40] --- RUNNING TESTS ---
+[16:45:44] tests token=25B0 Running tests shot=v11-tests.png 249678 bytes
+[16:46:04] tests completed=True
+[16:46:04] --- CANCELLATION ---
+[16:46:11] cancel: executing observed token=2699 Executing tools
+[16:46:12] cancel: indicator cleared=True footerToken=none
+[16:46:15] cancel: stayed cleared=True
+[16:46:15] cancelled shot=v11-cancelled.png 265202 bytes
+[16:46:15] --- PLANNING ---
+[16:46:17] plan agent selected=True
+[16:46:18] planning token=229E Planning shot=v11-planning.png 264087 bytes
+[16:46:28] plan completed=True
+[16:46:28] --- FAILED ---
+[16:46:37] failed-run opencode ready=True
+[16:46:44] failed token=2715 Failed shot=v11-failed.png 293407 bytes
+[16:46:44] failed footer=~/AppData/Local/Temp/opencode/oc-v11-shots/proj                   ✕ Failed  shift+tab agents  ctrl+p commands
+[16:46:44] --- ASCII FALLBACK ---
+[16:46:48] ascii-run opencode ready=True
+[16:46:49] ascii thinking token=005B+007E+005D Thinking shot=v11-ascii-thinking.png 235484 bytes
+[16:48:20] ascii completed not observed
+[16:48:20] --- CLEANUP ---
+[16:48:22] stopped test core pid=34072
+[16:48:22] stopped test core pid=41352
+[16:48:22] DONE

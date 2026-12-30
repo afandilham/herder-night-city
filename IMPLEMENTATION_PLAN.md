@@ -16,7 +16,7 @@ Companion documents: `PRD.md`, `SPEC.md`, `ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 
 Each milestone below has two gates:
 - **[P] Prototype gate** — author and statically validate inside the repo. Always allowed once Phase 2 is approved.
-- **[I] Integration gate** — only after explicit approval for active configuration changes. Always creates `backups/<YYYYMMDD-HHMMSS>/` with `MANIFEST.txt` first, copies only validated files, and stops if an unexpected existing file differs.
+- **[I] Integration gate** — only after explicit approval for active configuration changes. Always creates `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/` with `MANIFEST.txt` first, copies only validated files, and stops if an unexpected existing file differs.
 
 **Milestones M1–M8 are sequential.** A milestone is done when its [P] criteria pass; its [I] criteria pass at the integration point for that milestone. M7 integrates the full set; M8 refines and regresses.
 
@@ -35,18 +35,18 @@ Each milestone below has two gates:
 | File | Milestone | Action | Active destination at [I] |
 |---|---|---|---|
 | `tools/validate-night-city.ps1` | M1 | create | none (repo only) |
-| `herdr/themes/night-city.json` | M1 | create | `%USERPROFILE%\.config\herdr-app\themes\night-city.json` |
-| `herdr/layouts/night-city.json` | M1 (refined M2–M4, M8) | create | `%USERPROFILE%\.config\herdr-app\layouts\night-city.json` |
-| `herdr/layouts/night-city.svg` | M1 (refined M3, M8) | create | `%USERPROFILE%\.config\herdr-app\layouts\night-city.svg` |
-| `opencode/themes/night-city.json` | M5 | create **only if** Gate 1 verifies support | `%USERPROFILE%\.config\opencode\themes\night-city.json` |
-| `starship/starship.toml` | M6 Branch A | create only if Starship installed/approved | `%USERPROFILE%\.config\starship.toml` |
-| `powershell/profile.ps1` | M6 | create (content differs per branch) | `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
+| `herdr/themes/night-city.json` | M1 | create | `${HERDR_CONFIG_DIR}\themes\night-city.json` |
+| `herdr/layouts/night-city.json` | M1 (refined M2–M4, M8) | create | `${HERDR_CONFIG_DIR}\layouts\night-city.json` |
+| `herdr/layouts/night-city.svg` | M1 (refined M3, M8) | create | `${HERDR_CONFIG_DIR}\layouts\night-city.svg` |
+| `opencode/themes/night-city.json` | M5 | create **only if** Gate 1 verifies support | `${OPENCODE_CONFIG_DIR}\themes\night-city.json` |
+| `starship/starship.toml` | M6 Branch A | create only if Starship installed/approved | `${STARSHIP_CONFIG_DIR}\starship.toml` |
+| `powershell/profile.ps1` | M6 | create (content differs per branch) | `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` |
 | `herdr/keys/night-city.keys.json` | none in v1 | not created | none |
 | `herdr/mods/*` | none in v1 | not created | none |
 | `docs/PROTOTYPE_NOTES.md` | M1, updated each milestone | create | none |
 | `docs/INTEGRATION_LOG.md` | M1 [I] onward | create | none |
 | `docs/VALIDATION_REPORT.md` | M1 [I] onward | create | none |
-| `backups/<YYYYMMDD-HHMMSS>/` | each [I] | create | none |
+| `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/` | each [I] | create | none |
 
 Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, `shared.json`, `view.json`, `agent-usage*` layout/mods, Herdr-owned files, OpenCode `opencode.json(c)` / `tui.json` / `package.json` / `plugins/` (except a separately approved D-002 selector edit), `service.json`, `auth.json`, `account.json`.
 
@@ -61,7 +61,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
   - create `herdr/layouts/night-city.json` (SPEC §2 reference tree)
   - create `herdr/layouts/night-city.svg` (FR-011)
   - create `tools/validate-night-city.ps1` (validator: JSON, hex, ANSI, ids, mod allowlist, forbidden fields, SVG safety, contrast, palette parity, secret scan; `-SelfTest`)
-  - create `docs/PROTOTYPE_NOTES.md`; on [I] create `backups/<ts>/MANIFEST.txt`, `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md`
+  - create `docs/PROTOTYPE_NOTES.md`; on [I] create `${NIGHT_CITY_BACKUP_DIR}/<ts>/MANIFEST.txt`, `docs/INTEGRATION_LOG.md`, `docs/VALIDATION_REPORT.md`
 - **Implementation tasks:**
   1. Write theme JSON exactly per SPEC §1 / Design System §1.
   2. Write layout JSON per SPEC §2 (root look, `sidebar`/`spaces`/`agents`, `work`/`tabs`/`terminal`, pane frame).
@@ -77,7 +77,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
   herdr-app commands                      # confirm layout.switch argument spelling before [I]
   herdr-app status                        # after [I]: errors must be []
   herdr-app do layout.switch --name night-city
-  herdr-app shot backups\<ts>\shots\m1-default.png
+  herdr-app shot ${NIGHT_CITY_BACKUP_DIR}\<ts>\shots\m1-default.png
   ```
 - **Potential risks:** layout schema mismatch or unknown field → `layout.error` (schema is grounded in the installed manual; validator + `herdr-app status` catch it); theme scoping misunderstood (theme named like layout → scoped, verified); `layout.switch` CLI spelling (confirm with `herdr-app commands`); SVG preview not matching live window (checked in VR-05 at M8). Mitigation: new files only, escape hatch available, rollback from manifest.
 
@@ -122,7 +122,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
   4. Confirm `settings.json` untouched (`sounds.enabled: true`) and no custom toast/notification assets.
   5. If no reporting agent exists, document the limitation per AC-FR-005 fallback; do not fake statuses.
 - **Acceptance criteria:** AC-FR-005, AC-FR-007, AS-01…AS-06, WC-08.
-- **Validation commands:** validator (contrast + token checks); `herdr-app status`; `herdr-app shot` with agent states; `Get-FileHash $env:USERPROFILE\.config\herdr-app\settings.json` compared to baseline.
+- **Validation commands:** validator (contrast + token checks); `herdr-app status`; `herdr-app shot` with agent states; `Get-FileHash ${HERDR_CONFIG_DIR}\settings.json` compared to baseline.
 - **Potential risks:** OpenCode 2.6.7 may not emit OSC 7501 (unverified) → statuses only observable with other agents; acceptable documented limitation; toast screenshot timing (capture opportunistically, otherwise record observation).
 
 ### M5 — OpenCode Custom Theme (conditional)
@@ -154,7 +154,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
 - **Files affected:** create `powershell/profile.ps1`; Branch A only: create `starship/starship.toml`; `docs/API_CONTRACTS.md` (append verified Starship version/contract if installed); `docs/PROTOTYPE_NOTES.md`.
 - **Implementation tasks:**
   1. Record branch decision (D-003) in the validation report.
-  2. **Branch A:** [I] install Starship with the approved command (e.g. `scoop install starship`), run `starship --version`, confirm config schema and PowerShell init output against the installed version; update API_CONTRACTS §9. Author `starship/starship.toml` with palette/format modules; author `powershell/profile.ps1` with the `Get-Command starship` guard, `STARSHIP_CONFIG` set to `%USERPROFILE%\.config\starship.toml`, and PowerShell init.
+  2. **Branch A:** [I] install Starship with the approved command (e.g. `scoop install starship`), run `starship --version`, confirm config schema and PowerShell init output against the installed version; update API_CONTRACTS §9. Author `starship/starship.toml` with palette/format modules; author `powershell/profile.ps1` with the `Get-Command starship` guard, `STARSHIP_CONFIG` set to `${STARSHIP_CONFIG_DIR}\starship.toml`, and PowerShell init.
   3. **Branch B:** author `powershell/profile.ps1` with a PS 5.1 `prompt` function (two lines, cyan directory, yellow `❯`/clean branch, magenta dirty/error, local `git` only in repos).
   4. [P] Parse with 5.1 parser; scan for PS 7 syntax; check palette hexes via validator; validate TOML only via installed Starship (Branch A).
   5. [I] Back up pre-state (profile absent, config absent); copy profile (and `starship.toml` in Branch A); open a real `powershell.exe` session and a Herdr terminal; test home, clean repo, dirty repo, non-repo, failing command; test guard for missing Starship (session-scoped PATH); measure prompt render time; record.
@@ -174,7 +174,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
 
 - **Requirements:** FR-008 (full); NFR-002, NFR-003, NFR-006, NFR-007 (plus all integration ACs from M1–M6).
 - **Dependencies:** M1–M6 [P] complete with all ACs passed; M5 open (theme or documented N/A); M6 branch decided; explicit approval to integrate the full set; all decisions required by integrated items resolved.
-- **Files affected:** `backups/<YYYYMMDD-HHMMSS>/` (manifest, shots); active destinations from SPEC table; `docs/INTEGRATION_LOG.md`; `docs/VALIDATION_REPORT.md`; `docs/PROTOTYPE_NOTES.md` final notes.
+- **Files affected:** `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/` (manifest, shots); active destinations from SPEC table; `docs/INTEGRATION_LOG.md`; `docs/VALIDATION_REPORT.md`; `docs/PROTOTYPE_NOTES.md` final notes.
 - **Implementation tasks:**
   1. Freeze staged artifacts; compute hashes; re-run validator and self-test.
   2. Hash all protected active files (keys, settings, shared, view, agent-usage layout/mods, OpenCode configs, Herdr-owned files) for before/after comparison.
@@ -246,7 +246,7 @@ Never modified by any milestone: `keys.json`, `settings.json`, `programs.json`, 
 
 ## 6. Rollback Quick Reference
 
-1. Locate the latest `backups/<YYYYMMDD-HHMMSS>/MANIFEST.txt`.
+1. Locate the latest `${NIGHT_CITY_BACKUP_DIR}/<YYYYMMDD-HHMMSS>/MANIFEST.txt`.
 2. For each target listed as created by NIGHT CITY: delete the active file.
 3. For each target listed as pre-existing or edited: copy the backup back to its original path.
 4. Herdr: `herdr-app status` → expect `errors: []`; select `agent-usage` or `main`. Emergency: `ctrl-alt-shift-escape`.

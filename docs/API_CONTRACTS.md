@@ -4,8 +4,8 @@ Status: Phase 2. This document lists **only** formats and interfaces that are ve
 
 Evidence sources:
 - `docs/DISCOVERY.md` (Phase 1, read-only audit — technical source of truth).
-- Installed Herdr 0.1.21 manual: `%USERPROFILE%\.config\herdr-app\AGENTS.md` ("Verified").
-- Installed Herdr type surface: `%USERPROFILE%\.config\herdr-app\herdr.d.ts` ("Verified").
+- Installed Herdr 0.1.21 manual: `${HERDR_CONFIG_DIR}\AGENTS.md` ("Verified").
+- Installed Herdr type surface: `${HERDR_CONFIG_DIR}\herdr.d.ts` ("Verified").
 - Active `keys.json` / `settings.json` (read-only inspection, "Verified").
 - OpenCode 2.6.7 CLI/help and filesystem state from DISCOVERY ("Verified"); OpenCode docs for theming were **not** verified locally.
 
@@ -20,7 +20,7 @@ Legend: **Verified** = observed and documented here; **Unverified** = must be co
 | Configuration name | `themes/<name>.json` (Herdr app theme) |
 | Application version | Herdr app 0.1.21 |
 | Source documentation | Installed `AGENTS.md`, "The look: on the layout, cascading" / "The files" |
-| Staged/active path | `herdr/themes/night-city.json` → `%USERPROFILE%\.config\herdr-app\themes\night-city.json` |
+| Staged/active path | `herdr/themes/night-city.json` → `${HERDR_CONFIG_DIR}\themes\night-city.json` |
 
 **Input format (JSON, Verified):**
 
@@ -59,7 +59,7 @@ Legend: **Verified** = observed and documented here; **Unverified** = must be co
 | Configuration name | `layouts/<name>.json` (Herdr app window layout) |
 | Application version | Herdr app 0.1.21 |
 | Source documentation | Installed `AGENTS.md`, "Layouts: `layouts/<name>.json`", "Pane frames", "The look" |
-| Staged/active path | `herdr/layouts/night-city.json` → `%USERPROFILE%\.config\herdr-app\layouts\night-city.json` |
+| Staged/active path | `herdr/layouts/night-city.json` → `${HERDR_CONFIG_DIR}\layouts\night-city.json` |
 
 **Input format (JSON, Verified subset used by NIGHT CITY):**
 
@@ -231,14 +231,14 @@ export function placement(): { edge: string; align: string; vertical: boolean; h
 | Configuration names | `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `plugins/` |
 | Application version | OpenCode 2.6.7 (`@opencode/cli` 2.6.7) |
 | Source documentation | DISCOVERY §2; `opencode --help`; `opencode debug config` |
-| Config home | `%USERPROFILE%\.config\opencode` |
+| Config home | `${OPENCODE_CONFIG_DIR}` |
 
 **Verified state (from DISCOVERY, no secrets):**
 - `opencode.json`: `$schema` (`https://opencode.ai/config.json`), `provider.ollama` (`@ai-sdk/openai-compatible`, `http://localhost:11434/v1`, models `qwen3:4b`, `qwen2.5-coder:3b`, `qwen2.5-coder:7b`), `plugins: ["@dietrichgebert/ponytail"]`.
 - `opencode.jsonc`: `$schema`, same Ollama provider/models, `"model": "ollama/qwen3:4b"`, no `plugins`.
 - Both documents are loaded (`opencode debug config` reports both). Merge/precedence rules are **not documented locally**.
 - `tui.json`: `{ "plugin": [] }`. `package.json`: `@opencode-ai/plugin` 1.16.2. `plugins/` empty. Plugin `ponytail` 5.3.3 active.
-- `service.json` contains a secret service password; `auth.json`/`account.json` live under `%USERPROFILE%\.local\share\opencode` — **excluded from all reads/copies**.
+- `service.json` contains a secret service password; `auth.json`/`account.json` live under `${OPENCODE_DATA_DIR}` — **excluded from all reads/copies**.
 
 **Verified CLI commands:** `opencode --version`, `opencode debug config`, `opencode debug paths`, `opencode plugin list`, `opencode reload`, `opencode run`, `opencode serve`, `opencode models`, `opencode auth`, `opencode mcp`, `opencode session`, `opencode acp`, `opencode stats`.
 
@@ -254,9 +254,9 @@ export function placement(): { edge: string; align: string; vertical: boolean; h
 |---|---|
 | Application version | OpenCode 2.6.7 (V2 theme system) |
 | Source documentation | Official docs `https://opencode.ai/docs/themes/` (fetched 2026-12-29); linked CLI settings page; schemas referenced by the installed CLI; isolated 2.6.7 TUI verification |
-| CLI settings file | `%USERPROFILE%\.config\opencode\cli.json`; `$schema`: `https://opencode.ai/v2/cli.json` |
+| CLI settings file | `${OPENCODE_CONFIG_DIR}\cli.json`; `$schema`: `https://opencode.ai/v2/cli.json` |
 | Theme selection | `"theme": { "name": "night-city", "mode": "dark" }` in `cli.json`; `mode` is `system`, `dark`, or `light`; `name` is the theme filename without `.json` |
-| Theme directory | Global `%USERPROFILE%\.config\opencode\themes\<name>.json` (project `.opencode/themes/` may override); `.json` only |
+| Theme directory | Global `${OPENCODE_CONFIG_DIR}\themes\<name>.json` (project `.opencode/themes/` may override); `.json` only |
 | Theme schema | `$schema`: `https://opencode.ai/theme.json`; complete `base` token tree plus at least one of `light`/`dark`; each mode palette provides 8 base hues (`gray`, `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`) and 3 aliases (`accent`, `interactive`, `neutral`) with steps `100`–`900`; values are hex colors or `$hue.<name>.<step>` references |
 | Precedence note | Docs state theme selection belongs in `cli.json`, not `opencode.json`. In isolated tests `cli.json` drove theme selection; `tui.json` (present, unchanged) did not override it. |
 | NIGHT CITY artifact | `opencode/themes/night-city.json` (complete `base` + `dark` palette) and, from M7 integration, the new selector `cli.json` (theme `night-city`, mode `dark`) |
@@ -272,7 +272,7 @@ export function placement(): { edge: string; align: string; vertical: boolean; h
 
 | Field | Value |
 |---|---|
-| Configuration name | `starship.toml` (TOML), intended active path `%USERPROFILE%\.config\starship.toml`, selected via `STARSHIP_CONFIG` environment variable |
+| Configuration name | `starship.toml` (TOML), intended active path `${STARSHIP_CONFIG_DIR}\starship.toml`, selected via `STARSHIP_CONFIG` environment variable |
 | Application version | Not installed — no version to record |
 | Source documentation | DISCOVERY §3 (absence verified); official Starship documentation is **not locally available and not verified in this phase** |
 | NIGHT CITY artifacts (Branch A only, pending D-003) | `starship/starship.toml`; Starship init lines inside `powershell/profile.ps1` |
@@ -291,16 +291,16 @@ export function placement(): { edge: string; align: string; vertical: boolean; h
 
 | Field | Value |
 |---|---|
-| Configuration name | `%USERPROFILE%\Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` |
+| Configuration name | `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` |
 | Application version | Windows PowerShell 5.1.26100.7019 (Desktop edition) |
 | Source documentation | DISCOVERY §3 (paths absent, version verified); PowerShell profile semantics are built-in behavior |
 | NIGHT CITY artifact | `powershell/profile.ps1` → active path above |
 
 **Input format:** PowerShell 5.1 script. The profile runs on every interactive PowerShell 5.1 start and may define a `prompt` function and/or initialize Starship (Branch A). No input data; output is the prompt string/terminal rendering.
 
-**Verified environment facts:** both `Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1` and `Documents\PowerShell\Microsoft.PowerShell_profile.ps1` are absent; `pwsh` is absent; Windows Terminal 1.23.20211.0 and `git.exe` are present; `STARSHIP_CONFIG` unset.
+**Verified environment facts:** both `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` and `${POWERSHELL7_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1` are absent; `pwsh` is absent; Windows Terminal 1.23.20211.0 and `git.exe` are present; `STARSHIP_CONFIG` unset.
 
-**Limitations:** PowerShell 5.1 syntax only (no `??`, `?.`, ternary, `pwsh`-only parameters); Windows PowerShell 5.1 profile directory is `Documents\WindowsPowerShell`, not `Documents\PowerShell` (the latter is PS 7's, absent here); output coloring depends on VT support in the hosting terminal (Herdr / Windows Terminal).
+**Limitations:** PowerShell 5.1 syntax only (no `??`, `?.`, ternary, `pwsh`-only parameters); Windows PowerShell 5.1 profile directory is `${POWERSHELL_CONFIG_DIR}`, not `${POWERSHELL7_CONFIG_DIR}` (the latter is PS 7's, absent here); output coloring depends on VT support in the hosting terminal (Herdr / Windows Terminal).
 
 **Unverified:** VT color rendering in the Herdr PowerShell 5.1 terminal; prompt performance with Git on large repositories (must be measured during M6).
 
@@ -322,3 +322,52 @@ export function placement(): { edge: string; align: string; vertical: boolean; h
 | Herdr global app zoom at 3.0 | **Observed limitation (M8)** | Stock Herdr 0.1.21 zoom scales the whole surface; at 3.0× on the 1440-wide window the scaled tab title and terminal text clip at the viewport edge; no layout overlap/garbling; reset restores |
 | Herdr single-pane framing with default `lone:false` | **Observed behavior** | A lone single-pane tab renders unframed/headerless; split panes show frames, 6 px gaps, and 28 px headers. Preview SVG depicts the framed state (documented divergence) |
 | Herdr `gpui-shell` generated files in active home | **Observed app behavior** | Loading the shipped `tabs` mod caused gpui-shell to write `mods/tabs/jsconfig.json` and `mods/tabs/gpui-kit.d.ts` (also observed in isolated homes); not NIGHT CITY files |
+
+---
+
+## 12. OpenCode TUI Plugin and Activity Events (VERIFIED for 2.6.7; v1.1, 2026-12-29)
+
+| Field | Value |
+|---|---|
+| Application version | OpenCode 2.6.7 (Windows 11) |
+| Installed types vs runtime | `@opencode-ai/plugin@1.16.2` local types describe the legacy V1 `tui` export; the 2.6.7 runtime accepted the V2 contract: `import { Plugin } from "@opencode/plugin/tui"` + `export default Plugin.define({ id, setup(ctx) })`. No legacy export was used. |
+| Discovery | Global `${OPENCODE_CONFIG_DIR}\plugins\<dir>\tui.tsx` is auto-discovered by the TUI. `cli.json` `plugins: [{ "package": "./plugins/<dir>", "options": { ... } }]` resolves relative to the config directory and delivers `options` as `ctx.options`. When a directory is both auto-discovered and listed, it loaded once (verified in isolated config). |
+| Import resolution | In an isolated config with no local `node_modules`, `@opencode/plugin/tui` and `solid-js` resolved inside `tui.tsx`; relative `.ts` imports also loaded. |
+| `setup(ctx)` keys observed | `options, location, app, renderer, client, data, attention, theme, themeMode, markdown, keymap, storage, ui` |
+| Slot used | `ctx.ui.slot({ append: "prompt.footer.status", render: (props) => ... })`; returns a stop function. `props` = `{ sessionID?, mode, showDetails }`; `sessionID` is absent on the home screen and present once a session exists. `sidebar.footer` also accepted (unused). JSX `<text fg="#RRGGBB">` rendered in the footer. `solid-js` `createSignal` re-renders reactively. |
+| Event stream | `ctx.data.listen((e) => e.details.type, e.details.data)`; event types below are the V2 TUI event envelope, not the legacy SDK `Event` union. |
+| Session lifecycle events observed | `session.execution.started`, `session.step.started`, `session.step.ended`, `session.tool.input.started`, `session.tool.input.ended`, `session.tool.called`, `session.tool.progress`, `session.tool.success`, `session.tool.failed`, `session.step.failed`, `session.reasoning.started`, `session.reasoning.ended`, `session.text.started`, `session.text.ended`, `session.retry.scheduled`, `session.execution.succeeded`, `session.execution.failed`, `session.execution.interrupted` |
+| Lifecycle payload fields observed | `data.sessionID`; `session.step.started` adds `agent`; `session.tool.input.started` adds `id`, `name`; `session.tool.called` adds `id`, `input`; `session.tool.failed` adds `id`, `error` (`{type, message}`), optional `metadata`; `session.retry.scheduled` adds `attempt`, `error`; `session.execution.interrupted` adds `reason` (`"user"`). |
+| Tool names observed live | `read`, `edit`, `glob`, `grep`, `shell`, `execute`. `todowrite`/`todoread` strings exist in the binary but no todo tool was exposed by the tested model; Planning is therefore also driven by the real `agent: "plan"` value. |
+| Cancellation sequence observed | User pressed Esc twice on a running shell tool: `session.tool.failed` (`metadata.interrupted: true`, message `Command interrupted by the user ...`) -> `session.step.failed` (`error.type: "aborted"`) -> `session.execution.interrupted` (`reason: "user"`). The first Esc only arms the interrupt (`esc again to interrupt`). |
+| Failure observed | Exhausted provider quota: `session.execution.failed`; missing-file read: `session.tool.failed` with `error.type: "tool.execution"` followed by `session.execution.succeeded` after the model replies. |
+| Other SDK-declared events handled as safety nets | `session.idle`, `session.status` (`{sessionID, status}`), `session.error` - not observed in the V2 stream during live runs; handled without inventing state. |
+
+### 12.1 NIGHT CITY indicator contract
+
+State is per `sessionID` and changes only on the events above. No progress percentages and no timer-driven state transitions exist; the only timer cycles the Thinking glyph while a session is Thinking.
+
+| Kind | Glyph | ASCII fallback | Label | Color (NIGHT CITY token) | Real trigger |
+|---|---|---|---|---|---|
+| Thinking | U+25C8 / frames U+25C8, U+25C7, U+25C6, U+25C7 | `[~]`, `[=]`, `[-]`, `[=]` | Thinking | `#FCE300` accent/yellow | execution/step/reasoning/text work with no active tool |
+| Searching | U+2315 | `[?]` | Searching | `#00E5FF` working/cyan | tool `glob`, `grep`, `list`, `ls`, `websearch`, `codesearch`, `search` |
+| Reading | U+25C7 | `[r]` | Reading | `#00E5FF` working/cyan | tool `read` |
+| Editing | U+2318 | `[e]` | Editing | `#FCE300` accent/yellow | tool `edit`, `write`, `multiedit`, `patch`, `apply_patch` |
+| Planning | U+229E | `[p]` | Planning | `#FCE300` accent/yellow | `agent == "plan"` with no active tool, or tool `todowrite`/`todoread`/`todo`/`plan`/`update_plan`, or `task` with plan subagent |
+| Executing tools | U+2699 | `[>]` | Executing tools | `#FF3DCB` ANSI magenta | tool `shell`/`bash` with non-test command; any other/unrecognized tool |
+| Running tests | U+25B0 | `[t]` | Running tests | `#FFF066` bright yellow (closest existing token to amber) | `shell`/`bash` command string matching the documented test-command heuristic |
+| Completed | U+2713 | `[ok]` | Completed | `#2EE6A6` done/green | `session.execution.succeeded` |
+| Warning | U+26A0 | `[!]` | Warning | `#FFF066` bright yellow | `session.retry.scheduled`; cleared by the next real work event |
+| Failed | U+2715 | `[x]` | Failed | `#FF2E63` blocked/red | `session.execution.failed`, `session.error`, `session.tool.failed` (non-interrupt), `session.step.failed` (non-abort) |
+
+**Transition rules:** execution start resets any terminal state and clears tool tracking; tool input/call sets the tool kind and clears terminal/warning phases; tool success returns to the agent's busy kind (Thinking or Planning); non-interrupt tool failure shows Failed until the next tool or terminal event, then Completed on success; interrupted tool failure and aborted step clear immediately (no Failed flash); `execution.interrupted` clears the session indicator; `session.idle`/idle status clears any in-progress or warning state as a safety net while keeping Completed/Failed; Completed and Failed are static terminal states replaced by the next execution start.
+
+### 12.2 Plugin options (`ctx.options`)
+
+| Option | Type | Default | Contract |
+|---|---|---|---|
+| `animation` | boolean | `true` | `false` disables the Thinking frame cycle (static first frame); no timer is created. |
+| `intervalMs` | number | `160` | Clamped to 60..5000 ms; invalid values fall back to 160. Timer exists only while at least one tracked session is Thinking and `animation` is not false. |
+| `ascii` | boolean | `false` | `true` selects printable-ASCII glyphs/frames for every indicator. |
+
+**Limitations:** NIGHT CITY hex tokens are fixed in the plugin (no theme-JSON animation schema was found; no color-option UI was invented). Top-level `cli.json` `animations` is not automatically forwarded to plugin code; disable this plugin with its own `animation: false`. Running-tests detection is a command-string heuristic, not a test-runner integration. Tool names not in the mapping show Executing tools. Only observed TUI events drive state; message-part polling is not used. Completed/Failed persist until the next execution; cancellation clears the indicator entirely.

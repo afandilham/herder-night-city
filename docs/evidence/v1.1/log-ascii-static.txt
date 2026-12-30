@@ -1,0 +1,30 @@
+﻿
+[16:48:49] === VARIANT v11-ascii ascii=True animation=False ===
+[16:48:51] herdr status: layout=night-city errors=0
+[16:48:53] terminal=t1
+[16:48:56] opencode ready=True
+[16:48:58] first Thinking token=[~] Thinking
+[16:48:58] thinking token=[~] Thinking shot=v11-ascii-thinking.png 125336 bytes
+[16:48:58] thinking recheck token=[~] Thinking stable=True
+[16:49:00] first Reading token=[r] Reading
+[16:49:00] reading token=[r] Reading shot=v11-ascii-reading.png 138876 bytes
+[16:49:02] first Completed token=[ok] Completed
+[16:49:03] completed token=[ok] Completed shot=v11-ascii-completed.png 159231 bytes
+[16:49:04] completed recheck token=[ok] Completed stable=True
+[16:49:04] flow seen=Thinking > Reading > Completed completed=True
+[16:49:07] stopped test core pid=44164
+[16:49:07] stopped test core pid=46960
+[16:49:08] === VARIANT v11-static ascii=False animation=False ===
+[16:49:09] herdr status: layout=night-city errors=0
+[16:49:11] terminal=t1
+[16:49:13] opencode ready=True
+[16:49:15] first Thinking token=25C8 Thinking
+[16:49:15] thinking token=25C8 Thinking shot=v11-static-thinking.png 125460 bytes
+[16:49:16] thinking recheck token=25C8 Thinking stable=True
+[16:49:18] first Completed token=2713 Completed
+[16:49:19] completed token=2713 Completed shot=v11-static-completed.png 158548 bytes
+[16:49:20] completed recheck token=2713 Completed stable=True
+[16:49:20] flow seen=Thinking > Completed completed=True
+[16:49:22] stopped test core pid=15108
+[16:49:22] stopped test core pid=19840
+[16:49:23] ALL DONE

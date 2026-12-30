@@ -24,7 +24,7 @@ No change to active `settings.json` (hash `51D74575…37F8` = baseline), `keys.j
 | Self-test | `... -SelfTest` | PASS (35/35). |
 | OpenCode 2.6.7 in Herdr (isolated) | Isolated XDG config + `opencode --standalone` inside isolated Herdr terminal | Agent appeared in sidebar: `Idle 1` grey row (`m4-opencode-agent.png`); pane header showed title + folder (`m4-opencode-header.png`); `errors: []`. |
 | Active Herdr observation | `herdr-app status`; `herdr-app shot` (earlier `m3-split.png`) | Sidebar showed real `Working 1 night-city-herdr · OC` (cyan) and `Idle 1 recharge-point · OC` (grey); no fake statuses. |
-| Settings preservation | `Get-FileHash $env:USERPROFILE\.config\herdr-app\settings.json -Algorithm SHA256` | `51D74575D16FA855D285C9E71318A959BA854A73EE9D7C2294F16DC9313737F8` (baseline match). |
+| Settings preservation | `Get-FileHash ${HERDR_CONFIG_DIR}\settings.json -Algorithm SHA256` | `51D74575D16FA855D285C9E71318A959BA854A73EE9D7C2294F16DC9313737F8` (baseline match). |
 | Token presence | Validator checks theme keys `blocked`, `done`, `popover`, `foreground` and contrast | PASS. |
 | Notification test | Attempted observation of blocked/done while unfocused | Not triggered — see §5. |
 
@@ -58,4 +58,4 @@ No change to active `settings.json` (hash `51D74575…37F8` = baseline), `keys.j
 
 - No staged or active configuration files were changed in M4.
 - Revert documentation by removing `docs/M4_IMPLEMENTATION_REPORT.md`, the M4 section of `docs/PROTOTYPE_NOTES.md`, and `docs/evidence/m4-opencode-*.png`.
-- Active rollback of later integrated assets: see `docs/INTEGRATION_LOG.md` and `backups/20261229-152936/MANIFEST.txt`.
+- Active rollback of later integrated assets: see `docs/INTEGRATION_LOG.md` and `${NIGHT_CITY_BACKUP_DIR}/20261229-152936/MANIFEST.txt`.
