@@ -1,2 +1,14 @@
-# Local backup artifacts
-/backups/
+# ==========================================
+# LOCAL BACKUPS — EXCLUDED FROM VERSION CONTROL
+# ==========================================
+
+# Exclude backup directories at every level
+**/backup/
+**/backups/
+
+# Exclude common backup archive files
+*.bak
+*.backup
+*.old
+*.orig
+*.tmp~

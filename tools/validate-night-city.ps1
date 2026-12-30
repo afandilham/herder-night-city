@@ -47,7 +47,7 @@ $script:ExpectedAnsi = @(
     '#6F8494', '#FF6B84', '#5CF2BF', '#FFF066', '#6FAEFF', '#FF7ADB', '#5CF0FF', '#F2F7FB'
 )
 $script:AllowedColorNames = @('background', 'canvas', 'chrome', 'surface', 'popover', 'raised', 'hover', 'selected', 'border', 'input', 'foreground', 'muted', 'dim', 'accent', 'accent_foreground', 'solid', 'solid_foreground', 'selection', 'working', 'blocked', 'done', 'idle', 'unknown')
-$script:AllowedMods = @('spaces', 'agents', 'tabs', 'pane', 'toast')
+$script:AllowedMods = @('spaces', 'agents', 'tabs', 'pane', 'toast', 'files', 'changes', 'sheet-side')
 $script:ForbiddenLayoutFields = @('titlebar', 'window_blur', 'shadow', 'corners', 'floating', 'options', 'link_handlers', 'terminal_menu', 'toast', 'veil')
 $script:PaletteSet = @{}
 foreach ($k in $script:ExpectedColors.Keys) { $script:PaletteSet[$script:ExpectedColors[$k].ToUpperInvariant()] = $true }
@@ -205,12 +205,13 @@ function Test-LayoutFile([string]$Path) {
             if ($script:AllowedMods -notcontains $m) { $errs += "mod '$m' is not in the allowed shipped list" }
         }
     }
-    foreach ($req in @('root', 'sidebar', 'spaces', 'agents', 'work', 'tabs', 'terminal')) {
+    foreach ($req in @('root', 'sidebar', 'spaces', 'agents', 'work', 'tabs', 'terminal', 'panel', 'panel-body', 'files', 'changes')) {
         if ($ids -notcontains $req) { $errs += "missing required node id '$req'" }
     }
     foreach ($prop in @(Get-AllObjectProperties $j)) {
         if ($script:ForbiddenLayoutFields -contains $prop.Name) { $errs += "forbidden layout field '$($prop.Name)' present" }
         if (@('color', 'background', 'hover', 'active') -contains $prop.Name -and $prop.Value -is [string]) {
+            if ($prop.Name -eq 'active' -and $ids -contains $prop.Value) { continue }
             if ($script:AllowedColorNames -notcontains $prop.Value) { $errs += "layout color '$($prop.Value)' on '$($prop.Name)' is not a documented theme color name" }
         }
     }
@@ -246,15 +247,23 @@ function Test-LayoutFile([string]$Path) {
         if ($null -eq $s.divider -or [double]$s.divider.width -ne 1 -or [string]$s.divider.color -ne 'border') { $errs += "sidebar divider must be 1px border" }
         if ($s.divider.hover -or $s.divider.active) { $errs += "sidebar column divider is the inner Spaces/Agents separator; hover/active belong on the root divider" }
         $sbChildren = @($s.children)
-        if ($sbChildren.Count -ne 2) { $errs += "sidebar must have exactly spaces and agents children" }
-        $sp = $byId['spaces']; $ag = $byId['agents']
+        if ($sbChildren.Count -ne 3) { $errs += "sidebar must have exactly spaces, agents, and sidebar-footer children" }
+        $sp = $byId['spaces']; $ag = $byId['agents']; $sf = $byId['sidebar-footer']
         if ($sp -and ([double]$sp.size.weight -ne 1 -or [string]$sp.content.mod -ne 'spaces')) { $errs += "spaces block must be weight 1 with mod spaces" }
         if ($ag -and ([double]$ag.size.weight -ne 2 -or [string]$ag.content.mod -ne 'agents')) { $errs += "agents block must be weight 2 with mod agents" }
+        if ($null -eq $sf -or [string]$sf.content.mod -ne 'sheet-side' -or [string]$sf.content.props.part -ne 'foot') { $errs += "sidebar-footer must use mod sheet-side part foot" }
     }
     if ($byId.ContainsKey('tabs')) {
         $t = $byId['tabs']
         if ([string]$t.content.mod -ne 'tabs') { $errs += "tabs block must use mod tabs" }
         if ([double]$t.size.px -ne 36) { $errs += "tabs block size.px must be 36" }
+    }
+    if ($byId.ContainsKey('panel')) {
+        $p = $byId['panel']; $pb = $byId['panel-body']; $f = $byId['files']; $c = $byId['changes']
+        if ([string]$p.type -ne 'column') { $errs += "panel type must be column" }
+        if ($null -eq $pb -or [string]$pb.type -ne 'stack') { $errs += "panel-body must be a stack" }
+        if ($null -eq $f -or [string]$f.content.mod -ne 'files') { $errs += "files block must use mod files" }
+        if ($null -eq $c -or [string]$c.content.mod -ne 'changes') { $errs += "changes block must use mod changes" }
     }
     if ($byId.ContainsKey('terminal')) {
         $term = $byId['terminal']
