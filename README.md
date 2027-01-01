@@ -8,9 +8,9 @@ NIGHT CITY is a dark, terminal-first desktop environment for Windows 11, inspire
 - **OpenCode** - a custom V2 theme and a local TUI plugin that shows real activity indicators in the prompt footer.
 - **Windows PowerShell 5.1** - a two-line prompt with directory, Git, and command-status information.
 
-The repository contains **source configurations, documentation, evidence, and backups**. It does not contain an installer, a deployment script, a backup script, or custom Herdr mods. Installation and restoration are manual procedures; `tools/validate-night-city.ps1` is a read-only validator.
+The repository contains **source configurations, custom Herdr mods, documentation, evidence, and backups**. It does not contain an installer, a deployment script, or a backup script. Installation and restoration are manual procedures; `tools/validate-night-city.ps1` is a read-only validator.
 
-> **Current state:** v1.0 artifacts and v1.1 activity indicators are implemented and integrated on the reference machine. The active Herdr layout there remains `agent-usage`; select `night-city` manually when you want the NIGHT CITY layout. The v1.1 validation passed its required flows. The v1.0 closeout report did **not** declare v1.0 complete because several manual or live checks remain unverified; see [Limitations](#l-limitations) and [docs/FINAL_VALIDATION_REPORT.md](docs/FINAL_VALIDATION_REPORT.md).
+> **Current state:** v1.0 artifacts, v1.1 activity indicators, and v1.2.x NIGHT CITY Herdr mods (custom tabs/top bar and the SQLite-backed Token Usage dashboard with Clear Token Usage) are implemented and integrated on the reference machine. Select the `night-city` layout when you want the NIGHT CITY layout. Earlier validation results remain in [Limitations](#l-limitations) and [docs/FINAL_VALIDATION_REPORT.md](docs/FINAL_VALIDATION_REPORT.md).
 
 ---
 
@@ -27,7 +27,7 @@ NIGHT CITY gives the daily terminal and agent workflow one consistent visual ide
 - **Specification-driven** - discovery and API verification precede implementation; every active change is backed up first; unsupported or unverified behaviour is documented rather than invented.
 - **Reversible** - source artifacts are copied to active configuration paths, and every pre-existing target is backed up before modification.
 - **Honest state** - the OpenCode activity footer reports real session/tool events only. There are no synthetic states or progress percentages.
-- **Minimal footprint** - no custom Herdr mods, fonts, packages, or background services are added by NIGHT CITY.
+- **Minimal footprint** - only the two required Herdr mods (`night-city-tabs`, `token-usage`) are added; no fonts, packages, or background services are added by NIGHT CITY.
 
 ### Supported platform and applications
 
@@ -36,11 +36,11 @@ NIGHT CITY gives the daily terminal and agent workflow one consistent visual ide
 | Operating system | Windows 11 | Only supported platform |
 | Herdr Desktop (`herdr-app`) | 0.1.21 | Layout, theme, sidebar, tabs, panes, agent status, toasts |
 | herdr-core (`hc`) | 0.1.23 | Terminal and agent runner behind Herdr; not configured directly by NIGHT CITY |
-| OpenCode | 2.6.7 | V2 theme and local TUI activity plugin |
+| OpenCode | 2.6.7 | V2 theme, local TUI activity plugin, and local SQLite token usage source |
 | Windows PowerShell | 5.1.26100.7019 | Prompt target; PowerShell 7 (`pwsh`) is not installed or used |
 | Starship | Not installed | **Not implemented**; the prompt uses pure PowerShell 5.1 |
 | Git | 2.50.1.windows.1 | Optional; provides branch/status context in the PowerShell prompt |
-| Bun | 1.3.11 | Optional; runs only the plugin's self-check |
+| Bun | 1.3.11 | Optional; runs plugin/collector self-checks and provides a fallback SQLite runtime |
 | Windows Terminal | 1.23.20211.0 | Optional terminal host; Herdr is the primary host |
 
 ---
@@ -56,7 +56,9 @@ Only implemented artifacts are listed here.
 | Night City theme | `herdr/themes/night-city.json`: dark-only palette, 16 ANSI colours, surface tokens, and status colours. The theme is named `night-city`, so it is scoped to the layout of the same name and does not restyle other layouts. |
 | Base application layout | `herdr/layouts/night-city.json`: titled **NIGHT CITY**, background `canvas`, JetBrains Mono 14 terminal font, Geist UI font, system title bar kept, no blur/shadow/custom titlebar. |
 | Sidebar and navigation | Root row with a 264 px default sidebar (`min` 44, `max` 420), `chrome` background, and shipped `spaces` and `agents` mods at 1:2 weight. Uses the existing global keybindings; the block id `sidebar` keeps `layout.toggle:sidebar` (`ctrl-shift-b`) working. The shipped compact rail appears below 160 px. No new navigation mod or keybinding is added. |
-| Terminal tabs and pane styling | 36 px `tabs` block using the shipped `tabs` mod; active-tab terminal area with configured gap 6, radius 6, `background` fill, 1 px `border`, 1 px `accent` focus border, and a 28 px top pane header using the shipped `pane` mod. With default `lone:false`, a lone single-pane tab renders unframed/headerless; frames and headers appear on split tabs. |
+| Terminal tabs and pane styling | 36 px `tabs` block using the custom `night-city-tabs` mod (clone of the shipped `tabs` mod, adding a `Tokens` panel button and window controls); active-tab terminal area with configured gap 6, radius 6, `background` fill, 1 px `border`, 1 px `accent` focus border, and a 28 px top pane header using the shipped `pane` mod. With default `lone:false`, a lone single-pane tab renders unframed/headerless; frames and headers appear on split tabs. |
+| Token Usage panel | Custom `token-usage` mod in `herdr/mods/token-usage/`: reads OpenCode's local SQLite database (`~/.local/share/opencode/opencode.db`) via `collect.js` (Node `node:sqlite`, Bun fallback) and renders Today / 7 Days / 30 Days / All Time totals, summary cards, period comparison, stacked usage chart, model/provider/session breakdowns, recent sessions with inspect details, and footer disclosure. Refreshes on open, manual Refresh, after clear, and every 20 seconds while visible. |
+| Clear Token Usage | Destructive-styled `Clear` button in the Token Usage header opens the shipped `confirm` dialog. Confirming (`token-usage.clear`) removes token/cost usage keys from `session_message` (and legacy `message`/`part`/`session_part`) and zeroes `session_v2`/`session` aggregate token columns inside one transaction, preserving messages, sessions, settings, credentials, and schema. Reset selections, reload immediately, and show success/error notifications. |
 | Agent status components | Status colours come from the theme: `working` cyan `#00E5FF`, `blocked` red `#FF2E63`, `done` green `#2EE6A6`, `idle` `#8A9BA8`, `unknown` `#7C8E9D`. The shipped `agents` and `pane` mods render status; NIGHT CITY adds no duplicate widgets and does not emit or fake OSC 7501 statuses. |
 | Layout identity and preview | Root title `NIGHT CITY`, preview `layouts/night-city.svg`, a standalone hand-authored 800 x 500 SVG depicting the sidebar, tab strip, framed terminal area, and accent marks. |
 | Existing keys and notifications | `keys.json`, `settings.json`, and `shared.json` are not modified. Existing Herdr keybindings and Herdr's shipped `toast`/sound notification path remain in use. |
@@ -182,7 +184,7 @@ flowchart TB
 
 | Layer | Owner | NIGHT CITY uses | NIGHT CITY does not touch |
 |---|---|---|---|
-| Herdr UI | Herdr app, `${HERDR_CONFIG_DIR}` | New `themes/night-city.json`, `layouts/night-city.json`, `layouts/night-city.svg`; shipped `spaces`, `agents`, `tabs`, `pane`, `toast` mods | Shipped layouts/mods/themes, `AGENTS.md`, `.d.ts`, `frame/`, `icons/`, `layouts/.state/`, `keys.json`, `settings.json`, `shared.json`, `view.json`, `agent-usage*` |
+| Herdr UI | Herdr app, `${HERDR_CONFIG_DIR}` | New `themes/night-city.json`, `layouts/night-city.json`, `layouts/night-city.svg`; custom `mods/night-city-tabs`, `mods/token-usage`; shipped `spaces`, `agents`, `pane`, `toast` mods | Shipped layouts/mods/themes, `AGENTS.md`, `.d.ts`, `frame/`, `icons/`, `layouts/.state/`, `keys.json`, `settings.json`, `shared.json`, `view.json`, `agent-usage*` |
 | herdr-core | herdr-core, `${HERDR_CORE_DATA_DIR}` | Nothing directly; it is the live data/terminal layer behind Herdr | Everything |
 | OpenCode | OpenCode, `${OPENCODE_CONFIG_DIR}` | `themes/night-city.json`, `plugins/night-city-activity/{activity.ts,tui.tsx}`, and `cli.json` (theme selector + plugin options) | `opencode.json`, `opencode.jsonc`, `tui.json`, `package.json`, `package-lock.json`, `bun.lock`, existing plugins such as `ponytail`, providers/models, `service.json`, `auth.json`, `account.json`, logs/storage/data |
 | Windows PowerShell | Windows PowerShell 5.1, `${POWERSHELL_CONFIG_DIR}` | `Microsoft.PowerShell_profile.ps1` | Windows Terminal settings, PowerShell 7, system PATH, other profile directories |
@@ -194,7 +196,7 @@ flowchart TB
 2. **Validation:** `tools/validate-night-city.ps1` reads the repository only. It checks Herdr theme/layout/SVG structure, palette values, contrast, OpenCode's V2 theme shape, PowerShell 5.1 syntax and prompt contract, plugin file presence, and secret patterns. Its `-SelfTest` mode tests the validator against fixtures.
 3. **Backup:** before copying, every active target that already exists is copied into a timestamped backup preserving its path; absent targets and directory pre-states are recorded in a manifest. Backups are never read by any runtime application.
 4. **Deployment:** files are copied manually from repository source paths to active paths. Backups are not a deployment source; `cli.json` is merged/created in place, and `cli.json` has no repository source file.
-5. **Herdr runtime:** the layout JSON names the scoped theme and references shipped mods. Herdr loads the layout and theme; shipped mods read live spaces/agents/panes/status data. Agent status travels from an agent (for example OpenCode) through OSC 7501 to herdr-core and then to Herdr's shipped UI. The Herdr layout does not configure OpenCode or the shell.
+5. **Herdr runtime:** the layout JSON names the scoped theme and references shipped and custom mods. Herdr loads the layout and theme; mods read live spaces/agents/panes/status data, and `token-usage` runs `collect.js` read-only against OpenCode's local SQLite database for usage display (writing only on confirmed Clear). Agent status travels from an agent (for example OpenCode) through OSC 7501 to herdr-core and then to Herdr's UI. The Herdr layout does not configure OpenCode or the shell.
 6. **OpenCode runtime:** OpenCode reads `cli.json`, loads the V2 theme, discovers the local plugin under `plugins/`, and passes the plugin options. The plugin receives real TUI events through `ctx.data.listen`, updates its per-session state machine, and renders `<text>` in the `prompt.footer.status` slot. It performs no network calls, does not read repository files, and does not drive state transitions with a timer; the only timer cycles the Thinking frame.
 7. **PowerShell runtime:** each interactive Windows PowerShell 5.1 session loads the profile and defines `global:prompt`. On each prompt render the function reads the current location and, only inside a Git repository, makes one local `git status` call. It has no connection to Herdr or OpenCode configuration.
 8. **Shared visual identity:** palette parity across Herdr, OpenCode, and the PowerShell prompt is enforced by the validator; it is not a runtime coupling.
@@ -278,7 +280,7 @@ night-city-herdr/
 │   ├── layouts/
 │   │   ├── night-city.json
 │   │   └── night-city.svg
-│   ├── mods/                           (empty)
+│   ├── mods/                           (night-city-tabs, token-usage)
 │   └── themes/
 │       └── night-city.json
 ├── opencode/
@@ -307,7 +309,8 @@ night-city-herdr/
 | `herdr/themes/night-city.json` | Source configuration | Herdr theme: top-level background/foreground/selection/cursor, 16 ANSI colours, and named surface/status tokens. | Yes in the repository, then validate and copy to the active Herdr home. |
 | `herdr/layouts/night-city.json` | Source configuration | Herdr window layout: sidebar, spaces/agents, tabs, terminal pane style, fonts, title, theme reference, preview reference. Uses theme colour names, not raw hex. | Yes in the repository, then validate and copy. Most values are pinned by the validator. |
 | `herdr/layouts/night-city.svg` | Asset / preview | Hand-authored layout-picker preview. No scripts, external references, embedded fonts, or images. | Yes, if the layout visual changes; keep it valid and palette-only. |
-| `herdr/mods/` | Empty directory | Intentionally contains no custom Herdr mods. NIGHT CITY uses only shipped mods. | Do not add mods without a specification and validation change. |
+| `herdr/mods/night-city-tabs/` | Custom Herdr mod | Clone of shipped `tabs` (0.1.21) adding the `Tokens` panel button; contains `main.js`, `mod.json`, and window-control SVGs. | Yes in the repository, validate with `herdr-app check`, then copy to the active Herdr mods directory. |
+| `herdr/mods/token-usage/` | Custom Herdr mod | Since v1.2.x: Token Usage dashboard (`main.js`, `collect.js`, `mod.json`, `icon.svg`, JS config/types). `collect.js` reads OpenCode's SQLite store read-only for display and supports `--clear` for usage-only clearing; includes `--self-test`. | Yes in the repository, validate with `herdr-app check` and collector self-test, then copy to the active Herdr mods directory. |
 | `opencode/themes/night-city.json` | Source configuration | OpenCode 2.6.7 V2 theme (`base` token tree + `dark` hue palette). | Yes in the repository, then validate and copy. |
 | `opencode/plugins/night-city-activity/activity.ts` | Source code | Pure state machine, `INDICATORS` table, options normalizer, tool-name mapping, and test-command heuristic. No runtime imports. | Yes in the repository, then rerun tests and copy to the active plugin directory. |
 | `opencode/plugins/night-city-activity/tui.tsx` | Source code | OpenCode TUI plugin entry using `Plugin.define`, `ctx.data.listen`, the timer, and the `prompt.footer.status` slot. | Yes in the repository, then copy to the active plugin directory. |
@@ -319,7 +322,7 @@ night-city-herdr/
 | `docs/DESIGN_SYSTEM.md`, `docs/API_CONTRACTS.md`, `docs/ACCEPTANCE_CRITERIA.md`, `docs/TEST_PLAN.md` | Documentation | Normative design system, verified API/configuration contracts, acceptance criteria, and test plan. | Update through specification changes. |
 | `docs/PROTOTYPE_NOTES.md`, `docs/M1_REVIEW.md` ... `docs/M8_IMPLEMENTATION_REPORT.md` | Documentation | Milestone authoring, review, and implementation records. | Reference/history only. |
 | `docs/VALIDATION_REPORT.md`, `docs/FINAL_VALIDATION_REPORT.md`, `docs/FINAL_AUDIT.md` | Documentation | v1.0 validation, final status, and audit records, including unresolved/partial items. | Reference only. |
-| `docs/INTEGRATION_LOG.md` | Documentation | Backup details, integrated file hashes, protected-file comparisons, rollback procedures, and v1.1 integration record. | Append when a new integration occurs. |
+| `docs/INTEGRATION_LOG.md` | Documentation | Backup details, integrated file hashes, protected-file comparisons, rollback procedures, and v1.1/v1.2.x integration records (including Token Usage and Clear Token Usage). | Append when a new integration occurs. |
 | `docs/V1_1_ACTIVITY_INDICATORS.md` | Documentation | v1.1 guide: full state table, options, installation, backup/rollback, modified files, and limitations. | Update with v1.1 behaviour changes. |
 | `docs/V1_1_VALIDATION_REPORT.md` | Documentation | v1.1 isolated live validation results, option validation, limitations, and rollback. | Reference only. |
 | `docs/evidence/*.png` | Evidence asset | 48 v1.0 screenshots of Herdr, OpenCode theme, prompt, responsive matrix, and integration. | Do not edit. |
@@ -473,10 +476,14 @@ These are new personal files; they do not replace shipped layouts or mods.
 ```powershell
 New-Item -ItemType Directory -Path (Join-Path $hr 'themes')  -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $hr 'layouts') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $hr 'mods\night-city-tabs') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $hr 'mods\token-usage') -Force | Out-Null
 
 Copy-Item -LiteralPath (Join-Path $repo 'herdr\themes\night-city.json')  -Destination (Join-Path $hr 'themes\night-city.json')
 Copy-Item -LiteralPath (Join-Path $repo 'herdr\layouts\night-city.json') -Destination (Join-Path $hr 'layouts\night-city.json')
 Copy-Item -LiteralPath (Join-Path $repo 'herdr\layouts\night-city.svg')  -Destination (Join-Path $hr 'layouts\night-city.svg')
+Copy-Item -Path (Join-Path $repo 'herdr\mods\night-city-tabs\*') -Destination (Join-Path $hr 'mods\night-city-tabs')
+Copy-Item -Path (Join-Path $repo 'herdr\mods\token-usage\*') -Destination (Join-Path $hr 'mods\token-usage')
 ```
 
 `Copy-Item` replaces an existing file at the destination. If any destination already exists with content that differs, stop: back it up and merge deliberately rather than running the copy. Do not edit `layouts/agent-usage.json`, `mods/agent-usage*`, `keys.json`, `settings.json`, `shared.json`, `view.json`, or Herdr's shipped files.
@@ -1015,6 +1022,8 @@ There is no automated updater. The safe manual workflow is:
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\validate-night-city.ps1
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\validate-night-city.ps1 -SelfTest
    bun run opencode\plugins\night-city-activity\activity.test.ts   # when the plugin/state machine changes
+   node --no-warnings herdr\mods\token-usage\collect.js --self-test   # when token usage collector changes
+   herdr-app check herdr\mods\token-usage                            # custom Herdr mod check
    ```
 
    Add/extend self-checks for changed state-machine or parser logic. A validator failure is a stop; do not copy failing files to active paths.
@@ -1045,7 +1054,8 @@ There is no automated updater. The safe manual workflow is:
 | OpenCode theme not applied | Existing TUI started before `cli.json`/theme existed; `cli.json` is not selected/valid; theme file missing; existing session kept old look | `opencode --version`; `opencode debug config`; check `cli.json` `theme` and `themes\night-city.json`; inspect `opencode debug paths` | Restart the OpenCode TUI (new TUI), keep `theme: { "name": "night-city", "mode": "dark" }`, restore the theme file if missing. Do not put the selector in `opencode.json(c)`; it belongs in `cli.json`. |
 | `opencode debug config` shows errors or the app won't load config | Invalid JSON/JSONC, invalid `cli.json`, wrong file placement, or a missing plugin package referenced by `cli.json` | `opencode debug config`; `opencode debug paths`; validate JSON files; check `opencode plugin list`; inspect `cli.json` against its backup | Restore `cli.json` from the verified backup (or remove only the offending `theme`/`plugins` entry), ensure plugin files exist if the plugin entry remains, and rerun `opencode debug config`. Do not modify `opencode.json(c)` or `tui.json` to compensate. |
 | `opencode plugin list` is empty right after `opencode reload` | Observed transient reload race during v1.0 validation | Wait about 2 seconds and run `opencode plugin list` again; open a fresh TUI if still missing | Retry; verify active `cli.json` and plugin directory. |
-| Herdr layout/theme missing, or `herdr-app status` shows errors / `*.error` files | Files not copied to Herdr app home, invalid JSON, wrong theme/layout name, or an unexpected/modified file | `herdr-app status`; check `${HERDR_CONFIG_DIR}\themes\night-city.json`, `layouts\night-city.json`, `layouts\night-city.svg`; run the repo validator | Copy from repository source to the exact app paths; switch layout with `herdr-app do layout.switch --name night-city`; if invalid, switch back to an existing layout and restore/remove the NIGHT CITY files. Never edit shipped Herdr files. |
+| Herdr layout/theme missing, or `herdr-app status` shows errors / `*.error` files | Files not copied to Herdr app home, invalid JSON, wrong theme/layout name, missing custom mods, or an unexpected/modified file | `herdr-app status`; check `${HERDR_CONFIG_DIR}\themes\night-city.json`, `layouts\night-city.json`, `layouts\night-city.svg`, `mods\night-city-tabs`, `mods\token-usage`; run the repo validator and `herdr-app check` | Copy from repository source to the exact app paths; switch layout with `herdr-app do layout.switch --name night-city`; if invalid, switch back to an existing layout and restore/remove the NIGHT CITY files. Never edit shipped Herdr files. |
+| Token Usage panel shows no data or errors | `opencode.db` missing/unsupported schema, no Node/Bun runtime, or collector failed | `node --no-warnings herdr\mods\token-usage\collect.js ~/.local/share/opencode/opencode.db`; check footer/error text in panel; `herdr-app check` on the active mod | Use OpenCode 2.6.7 with `session_v2`/`session_message` tables; ensure Node or Bun is on PATH; copy current mod files to `${HERDR_CONFIG_DIR}\mods\token-usage`; Refresh or reopen the panel. |
 | Herdr sidebar/tab/pane changes do not show | Files edited only in the repository; wrong app home; layout not activated | Check active file hashes vs repository source; `herdr-app status`; check title is `NIGHT CITY` in Settings | Copy staged files to `${HERDR_CONFIG_DIR}\...`, then select the layout. Repository paths are not read at runtime. |
 | Single pane has no frame/header | Expected with Herdr default `lone:false`; header/frame appears for split tabs | Split the pane (`pane.split`) or compare with evidence screenshots; check layout still has default `lone` | Not a bug; documented Herdr behaviour. Do not change `lone` unless intentionally deviating from NIGHT CITY v1.0. |
 | PowerShell prompt is stock / changes do not appear | Profile copied to wrong path (`${POWERSHELL7_CONFIG_DIR}` instead of `${POWERSHELL_CONFIG_DIR}`), wrong file name, or existing shell not restarted | In Windows PowerShell 5.1 run `$PROFILE`; check `Test-Path $PROFILE` and file content | Copy `powershell\profile.ps1` to `${POWERSHELL_CONFIG_DIR}\Microsoft.PowerShell_profile.ps1`; open a new `powershell.exe`. If a profile existed, merge instead of overwriting. |
@@ -1075,7 +1085,7 @@ For deeper evidence, see [docs/V1_1_VALIDATION_REPORT.md](docs/V1_1_VALIDATION_R
 ### Herdr limitations
 
 - Verified against Herdr Desktop **0.1.21** and herdr-core **0.1.23** only.
-- No custom Herdr mods are written. NIGHT CITY relies on shipped `spaces`, `agents`, `tabs`, `pane`, and `toast` mods; styling is bounded by their output and theme tokens.
+- Custom Herdr mods are limited to `night-city-tabs` (clone of shipped `tabs`) and `token-usage`; NIGHT CITY otherwise relies on shipped `spaces`, `agents`, `pane`, and `toast` mods. Styling is bounded by their output and theme tokens, and the tab clone must be kept in sync manually if Herdr updates shipped `tabs`.
 - Herdr 0.1.21 applies only root-level look and a shared pane style; there is no per-block/per-pane arbitrary styling and no documented layout breakpoint system. Responsive behaviour is limited to `min`/`max` sizes, the shipped compact rail below 160 px, manual sidebar folding, and app zoom.
 - The layout keeps the system title bar and omits blur, shadows, custom titlebar, and custom toast overrides.
 - A lone single-pane tab is unframed/headerless with Herdr's default `lone:false`; frames/headers appear on split panes. The preview SVG depicts the framed split-style state, a documented divergence.
