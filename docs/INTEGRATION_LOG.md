@@ -160,3 +160,107 @@ On 2026-12-30, after verifying `${NIGHT_CITY_BACKUP_DIR}/20261230-171113/` integ
 3. Delete `${OPENCODE_CONFIG_DIR}\plugins\night-city-activity\`.
 4. Verify `opencode debug config` is error-free and `opencode plugin list` lists `ponytail 5.3.3` without the local plugin.
 5. Restart the OpenCode TUI to drop the loaded plugin. No other active files are involved.
+
+---
+
+# Token Usage Dashboard Integration
+
+Date: 2026-12-31. Scope: replace the incomplete legacy-storage token dashboard with a live, read-only dashboard backed by OpenCode 2.6.7's SQLite store, and keep it inside the existing NIGHT CITY Herdr layout/panel stack. No OpenCode binaries, configs, databases, credentials, themes, or other mods were modified.
+
+## 1. Backup
+
+- Path: `backups/20261231-101620-token-usage/`
+- Preserved active files before overwrite:
+  - `files/C/Users/meztli/.config/herdr-app/mods/token-usage/main.js` (old legacy-storage version, SHA-256 `A674621C6DA0C772F2CFC08C2DBF3AE4A2C0CC57118DB805BBDA5232BA37B11F`)
+  - `files/C/Users/meztli/.config/herdr-app/mods/token-usage/mod.json` (SHA-256 `BCA34327B1F74188E9EF50DBEE6613E4C77C930FFDDBF435B9C97C3A53A61F30`)
+  - `files/C/Users/meztli/.config/herdr-app/layouts/night-city.json` (pre-state capture, SHA-256 `B572B716A774C387248FE8AA582CD2322ED00B4764C19F7E693ABBCE4936375A`; already matched the repo layout and was not modified)
+- `collect.js` was absent before deployment; no backup needed.
+- `MANIFEST.txt` and `SHA256SUMS.txt` are included. No secrets or OpenCode data are in the backup.
+
+## 2. Components and data source
+
+| Piece | Location | Purpose |
+|---|---|---|
+| Mod view | `herdr/mods/token-usage/main.js` | NIGHT CITY dashboard UI: summary cards, comparison, interactive stacked chart, breakdowns, recent sessions with inspect detail |
+| Collector | `herdr/mods/token-usage/collect.js` | Read-only SQLite aggregation helper, run via Node (`node:sqlite`) with Bun (`bun:sqlite`) fallback |
+| Mod metadata | `herdr/mods/token-usage/mod.json` | `place: none`, size 360, palette entry selecting `panel-body` child `token-usage` |
+| Layout node | `herdr/layouts/night-city.json` (existing uncommitted change) | `token-usage` block under `panel-body` stack alongside `files` and `changes` |
+| Validator | `tools/validate-night-city.ps1` | Enforces layout node and checks `main.js`, `collect.js`, `mod.json` palette/secret rules |
+
+- Primary source: `~/.local/share/opencode/opencode.db`, tables `session_v2` and `session_message`, opened read-only. Canonical records are `session_message` rows with `type='assistant'` and a JSON `tokens` object; each row contributes timestamp, model/provider, input, output, reasoning, cache read/write, and recorded cost.
+- Total tokens = input + output + reasoning + cache read + cache write (OpenCode's own total formula). Summary cards, chart buckets, model/provider/session breakdowns, and session details all aggregate the same filtered records inside `collect.js`.
+- History availability: SQLite already stores historical assistant messages with timestamps, so the dashboard queries all available history on demand. At verification the store held records starting 2026-12-04 (1,504 token-bearing assistant messages, 26 sessions across Today / 7d / 30d / All Time) and is live-updating as sessions run. Legacy JSON files under `storage/session|message` are not merged (they contain older sessions outside the current SQLite store); the collector requires the `session_v2`/`session_message` schema and reports an unsupported-schema error otherwise.
+- Collection mode: no daemon, no separate history database, no duplicate records. The collector runs when the panel loads, when Refresh is clicked, and on a 20 s timer while the Herdr window is visible (skipped while hidden). Closing/hiding stops the mod's polling task as provided by Herdr.
+- Cost: recorded `cost` is 0 for reviewed data (free/local providers) and no pricing table is hardcoded. The UI labels cost unavailable when recorded cost is 0 and shows recorded cost only when nonzero.
+- Missing metadata/rows: assistant rows without a valid `tokens` object (17 at verification, e.g. in-flight messages) are skipped and disclosed in the footer; missing model/provider falls back to `unknown`.
+
+## 3. UI behavior
+
+- Header: TOKEN USAGE, last-updated clock, Refresh button.
+- Filters: Today (hourly buckets), 7 Days (daily), 30 Days (daily), All Time (daily, or monthly when history exceeds ~90 days).
+- Cards: Total tokens, Input, Output, Cache read, Cache write, Total sessions (counted from sessions having at least one counted assistant message in the period).
+- Comparison: previous equal-length window only when the earliest record predates that window and the prior window has records; otherwise states history start / no prior usage. All Time shows history start instead of a comparison.
+- Chart: stacked bars for Input, Output, Reasoning, and Cache; exact-value tooltip per bucket; click pins bucket details with exact per-token values; zero-usage buckets render as baseline slots; empty period shows an explicit empty state.
+- Breakdowns: By model, By provider, By session, Input vs output (with reasoning noted separately), Cache (read vs write). All bars are proportional to the same period total.
+- Recent sessions: sorted by latest message, showing title, model/provider, last timestamp, total and input/output/cache line; click expands session id, full token breakdown, message count, first/last timestamp, per-model usage, and recorded cost only if nonzero. Lists the latest 8 with a Show all toggle.
+- Footer discloses source, token-bearing message count, skipped rows, and latest timestamp.
+
+## 4. Deployment and verification (2026-12-31)
+
+| Check | Result |
+|---|---|
+| `node --no-warnings herdr/mods/token-usage/collect.js --self-test` | `collect.js self-test passed` (covers totals, hourly/daily buckets, chart/summary consistency, model/provider/session sums, comparison sufficiency, all-time, missing-row count) |
+| `bun herdr/mods/token-usage/collect.js --self-test` and live Bun read | passed (fallback path works) |
+| Snapshot cross-check vs direct SQLite query | exact match: 1,504 messages, input 5,700,227; output 807,381; reasoning 795,074; cache read 136,321,965; cache write 0; total 143,624,647; bucket/model/provider/session sums equal period totals for Today/7d/30d/All Time |
+| `opencode stats --all --json` | agrees on schema and magnitude; live session writes between commands account for small differences (e.g. steps 1,520) |
+| `herdr-app check <repo>/herdr/mods/token-usage` and deployed mod | `check passed` |
+| `herdr-app status` after deploy and after reloads | layout `night-city`, `errors: []` |
+| Live Herdr render | panel selected via `layout.select panel-body token-usage`; screenshot confirms cards, comparison, cost-unavailable label, stacked daily chart, model/provider/session breakdowns |
+| Live filter clicks | clicked Today -> hourly chart (`00:00`–`23:00`), 5 sessions, "Previous period had no recorded usage"; clicked All Time -> 26 sessions, 28 daily buckets, "History starts 2026-12-04 19:20" |
+| Lower UI preview | temporary reorder (restored; active hash matches repo) visually confirmed Recent sessions rows, expanded inspect detail (per-model lines, timestamps, breakdown), Input vs output and Cache bars, and footer; final active file restored to repo version |
+| `tools/validate-night-city.ps1` | `VALIDATION PASSED` (exit 0) |
+| `tools/validate-night-city.ps1 -SelfTest` | `SELFTEST PASSED` (exit 0) |
+
+Known limitations:
+- Depends on the installed Node 22 `node:sqlite` (or Bun fallback) being on Herdr's PATH; if neither runtime is usable the panel shows a refresh/data error instead of fabricating values.
+- Reads only the current OpenCode SQLite schema (`session_v2`, `session_message`); older legacy JSON-based sessions are not included, and schema changes in a future OpenCode version require a collector update.
+- Tooltip hover and click-pin bucket detail use standard Herdr element APIs; live pointer testing covered period switching, while tooltip hover and pinned-bar interaction were not separately driven by automation. All builder paths rendered without status errors.
+
+## 5. Rollback
+
+1. Verify backup `backups/20261231-101620-token-usage/SHA256SUMS.txt`.
+2. Copy `files/C/Users/meztli/.config/herdr-app/mods/token-usage/main.js` and `mod.json` back to `C:\Users\meztli\.config\herdr-app\mods\token-usage\`.
+3. Delete `C:\Users\meztli\.config\herdr-app\mods\token-usage\collect.js`.
+4. The active layout already had the `token-usage` node and was unchanged; no layout rollback needed. `herdr-app status` should show `errors: []`.
+
+---
+
+# Token Usage Top Bar Button
+
+Date: 2026-12-31. Scope: add a Tokens button beside Files and Changes in Herdr's top bar so the Token Usage dashboard opens from the top bar. The shipped `tabs` mod was not modified; the layout now uses a personal clone.
+
+## Changes
+
+- Added `herdr/mods/night-city-tabs/` (`main.js`, `mod.json`, four window-control SVGs), a NIGHT CITY clone of shipped `tabs` (0.1.21) with one extra always-enabled `panelButton(TOKENS, "Tokens", "mods/token-usage/icon.svg")`. Clicking it selects `token-usage` in the `panel-body` stack and shows the panel; clicking again hides it. The panel choice is remembered per space by the existing tabs localStorage logic, and `token-usage` is in the enabled list so the restored choice works.
+- Added `herdr/mods/token-usage/icon.svg` (token/coin outline, paletted via `currentColor`).
+- `herdr/layouts/night-city.json`: tabs block `content.mod` changed from `tabs` to `night-city-tabs`.
+- `tools/validate-night-city.ps1`: allowed `night-city-tabs`, requires the tabs block to use it, validates `icon.svg` in token-usage and the night-city-tabs files (existence, palette, secrets, SVG sanity).
+
+## Backup and deployment
+
+- Backup: `backups/20261231-102413-topbar-tokens/` — preserves the active `layouts/night-city.json` (pre-state, SHA-256 `B572B716A774C387248FE8AA582CD2322ED00B4764C19F7E693ABBCE4936375A`); `mods/night-city-tabs` and `mods/token-usage/icon.svg` were absent before deployment.
+- Deployed to `~/.config/herdr-app/mods/night-city-tabs/`, `~/.config/herdr-app/mods/token-usage/icon.svg`, and `~/.config/herdr-app/layouts/night-city.json`. Active mod files match repo.
+- Rollback: copy `files/C/Users/meztli/.config/herdr-app/layouts/night-city.json` from the backup back to `C:\Users\meztli\.config\herdr-app\layouts\night-city.json`, delete the active `mods/night-city-tabs` folder and `mods/token-usage/icon.svg`.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `herdr-app check` on a temp copy of `herdr/mods/night-city-tabs` and on the deployed mod | `check passed` |
+| `herdr-app status` after deploying the layout and mods | layout `night-city`, `errors: []`, no `*.error` files |
+| Live Herdr render | top bar shows `Files`, `Changes`, `Tokens` (with token icon) before the window controls |
+| Live click test | switching to Changes/Files still renders those panels; clicking `Tokens` hides the panel on first click and re-shows the SQLite-backed Token Usage dashboard on second click, button highlighted while open; no status errors |
+| `tools/validate-night-city.ps1` | `VALIDATION PASSED` |
+| `tools/validate-night-city.ps1 -SelfTest` | `SELFTEST PASSED` |
+
+Known limitations: the Tokens button only works with the NIGHT CITY layout (its `panel-body` stack must contain `token-usage`); the clone duplicates the shipped tabs mod's code and SVGs, so a future Herdr update to `tabs` will not flow into it automatically. Clicking a period button inside the panel while the panel is hidden still requires the panel to be open.

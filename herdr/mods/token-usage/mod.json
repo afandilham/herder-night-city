@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "size": 360,
+  "palette": [
+    {
+      "title": "Token usage",
+      "command": "layout.select",
+      "args": { "stack": "panel-body", "child": "token-usage" },
+      "words": "tokens usage dashboard opencode cost"
+    }
+  ]
+}

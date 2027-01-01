@@ -47,7 +47,7 @@ $script:ExpectedAnsi = @(
     '#6F8494', '#FF6B84', '#5CF2BF', '#FFF066', '#6FAEFF', '#FF7ADB', '#5CF0FF', '#F2F7FB'
 )
 $script:AllowedColorNames = @('background', 'canvas', 'chrome', 'surface', 'popover', 'raised', 'hover', 'selected', 'border', 'input', 'foreground', 'muted', 'dim', 'accent', 'accent_foreground', 'solid', 'solid_foreground', 'selection', 'working', 'blocked', 'done', 'idle', 'unknown')
-$script:AllowedMods = @('spaces', 'agents', 'tabs', 'pane', 'toast', 'files', 'changes', 'sheet-side')
+$script:AllowedMods = @('spaces', 'agents', 'tabs', 'night-city-tabs', 'pane', 'toast', 'files', 'changes', 'sheet-side', 'token-usage')
 $script:ForbiddenLayoutFields = @('titlebar', 'window_blur', 'shadow', 'corners', 'floating', 'options', 'link_handlers', 'terminal_menu', 'toast', 'veil')
 $script:PaletteSet = @{}
 foreach ($k in $script:ExpectedColors.Keys) { $script:PaletteSet[$script:ExpectedColors[$k].ToUpperInvariant()] = $true }
@@ -205,7 +205,7 @@ function Test-LayoutFile([string]$Path) {
             if ($script:AllowedMods -notcontains $m) { $errs += "mod '$m' is not in the allowed shipped list" }
         }
     }
-    foreach ($req in @('root', 'sidebar', 'spaces', 'agents', 'work', 'tabs', 'terminal', 'panel', 'panel-body', 'files', 'changes')) {
+    foreach ($req in @('root', 'sidebar', 'spaces', 'agents', 'work', 'tabs', 'terminal', 'panel', 'panel-body', 'files', 'changes', 'token-usage')) {
         if ($ids -notcontains $req) { $errs += "missing required node id '$req'" }
     }
     foreach ($prop in @(Get-AllObjectProperties $j)) {
@@ -255,7 +255,7 @@ function Test-LayoutFile([string]$Path) {
     }
     if ($byId.ContainsKey('tabs')) {
         $t = $byId['tabs']
-        if ([string]$t.content.mod -ne 'tabs') { $errs += "tabs block must use mod tabs" }
+        if ([string]$t.content.mod -ne 'night-city-tabs') { $errs += "tabs block must use mod night-city-tabs" }
         if ([double]$t.size.px -ne 36) { $errs += "tabs block size.px must be 36" }
     }
     if ($byId.ContainsKey('panel')) {
@@ -264,6 +264,14 @@ function Test-LayoutFile([string]$Path) {
         if ($null -eq $pb -or [string]$pb.type -ne 'stack') { $errs += "panel-body must be a stack" }
         if ($null -eq $f -or [string]$f.content.mod -ne 'files') { $errs += "files block must use mod files" }
         if ($null -eq $c -or [string]$c.content.mod -ne 'changes') { $errs += "changes block must use mod changes" }
+        $tu = $byId['token-usage']
+        if ($null -eq $tu -or [string]$tu.content.mod -ne 'token-usage') { $errs += "token-usage block must use mod token-usage" }
+        if ($null -ne $pb) {
+            $pbKids = @($pb.children | ForEach-Object { $_.id })
+            foreach ($need in @('files', 'changes', 'token-usage')) {
+                if ($pbKids -notcontains $need) { $errs += "panel-body stack missing child '$need'" }
+            }
+        }
     }
     if ($byId.ContainsKey('terminal')) {
         $term = $byId['terminal']
@@ -441,7 +449,7 @@ function Invoke-SelfTest {
     Copy-Item -LiteralPath $layoutSrc -Destination $okLayout
     Assert-Case 'layout valid' $true @(Test-LayoutFile $okLayout)
 
-    $lMod = New-Fixture $layoutDir 'mod.json' $layoutSrc { param($t) $t -replace '"mod": "tabs"', '"mod": "foo"' }
+    $lMod = New-Fixture $layoutDir 'mod.json' $layoutSrc { param($t) $t -replace '"mod": "night-city-tabs"', '"mod": "foo"' }
     Assert-Case 'UT-05 unknown mod' $false @(Test-LayoutFile $lMod)
     $lDup = New-Fixture $layoutDir 'dup.json' $layoutSrc { param($t) $t -replace '"id": "agents"', '"id": "spaces"' }
     Assert-Case 'UT-05 duplicate id' $false @(Test-LayoutFile $lDup)
@@ -593,12 +601,41 @@ foreach ($rel in $pluginFiles) {
     Add-Result "$rel (secrets)" @(Test-SecretScan $path)
 }
 
-$modsDir = Join-Path $Root 'herdr\mods'
-if (Test-Path -LiteralPath $modsDir) {
-    $modFiles = @(Get-ChildItem -LiteralPath $modsDir -Recurse -Force -File)
-    if ($modFiles.Count -eq 0) { Write-Output 'PASS herdr\mods is empty (no custom mods in v1)' }
-    else { Add-Result 'herdr\mods is empty (no custom mods in v1)' @("found $($modFiles.Count) file(s) under herdr\mods") }
+$tuMod = Join-Path $Root 'herdr\mods\token-usage'
+$tuErrs = @()
+foreach ($rel in @('main.js', 'collect.js', 'mod.json', 'icon.svg')) {
+    $path = Join-Path $tuMod $rel
+    if (-not (Test-Path -LiteralPath $path)) { $tuErrs += "missing file $rel" } else {
+        $tuErrs += @(Find-UnknownPaletteHex $path)
+        $tuErrs += @(Test-SecretScan $path)
+        if ($rel -like '*.svg') { $tuErrs += @(Test-SvgFile $path) }
+    }
 }
+if (Test-Path -LiteralPath (Join-Path $tuMod 'mod.json')) {
+    try {
+        $mj = Read-JsonFile (Join-Path $tuMod 'mod.json')
+        if (-not $mj.PSObject.Properties['place']) { $tuErrs += "mod.json missing 'place'" }
+    } catch { $tuErrs += "mod.json invalid JSON: $($_.Exception.Message)" }
+}
+Add-Result 'herdr\mods\token-usage' $tuErrs
+
+$tabsMod = Join-Path $Root 'herdr\mods\night-city-tabs'
+$tabsErrs = @()
+foreach ($rel in @('main.js', 'mod.json', 'win-min.svg', 'win-max.svg', 'win-close.svg', 'win-restore.svg')) {
+    $path = Join-Path $tabsMod $rel
+    if (-not (Test-Path -LiteralPath $path)) { $tabsErrs += "missing file $rel" } else {
+        $tabsErrs += @(Find-UnknownPaletteHex $path)
+        $tabsErrs += @(Test-SecretScan $path)
+        if ($rel -like '*.svg') { $tabsErrs += @(Test-SvgFile $path) }
+    }
+}
+if (Test-Path -LiteralPath (Join-Path $tabsMod 'mod.json')) {
+    try {
+        $mj = Read-JsonFile (Join-Path $tabsMod 'mod.json')
+        if (-not $mj.PSObject.Properties['place']) { $tabsErrs += "mod.json missing 'place'" }
+    } catch { $tabsErrs += "mod.json invalid JSON: $($_.Exception.Message)" }
+}
+Add-Result 'herdr\mods\night-city-tabs' $tabsErrs
 
 if ($allErrors.Count -gt 0) {
     Write-Output (("VALIDATION FAILED: {0} error(s)" -f $allErrors.Count))
