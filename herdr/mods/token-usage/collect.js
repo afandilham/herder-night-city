@@ -55,6 +55,32 @@ function openDb(dbPath) {
   return { all: (sql) => db.query(sql).all(), close: () => db.close() };
 }
 
+function openWriteDb(dbPath) {
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = require("node:sqlite"));
+  } catch (_) {
+    DatabaseSync = null;
+  }
+  if (DatabaseSync) {
+    const db = new DatabaseSync(dbPath);
+    return {
+      all: (sql) => db.prepare(sql).all(),
+      run: (sql) => db.prepare(sql).run(),
+      exec: (sql) => db.exec(sql),
+      close: () => db.close(),
+    };
+  }
+  const { Database } = require("bun:sqlite");
+  const db = new Database(dbPath);
+  return {
+    all: (sql) => db.query(sql).all(),
+    run: (sql) => db.run(sql),
+    exec: (sql) => db.exec(sql),
+    close: () => db.close(),
+  };
+}
+
 function readStorage(db) {
   const tables = new Set(db.all("select name from sqlite_master where type='table'").map((r) => r.name));
   if (!tables.has("session_v2") || !tables.has("session_message")) {
@@ -94,6 +120,61 @@ function readStorage(db) {
       };
     }),
   };
+}
+
+// Removes token/cost usage fields without deleting messages, sessions, or other data.
+// Runs in one transaction so a failure leaves the database unchanged.
+function clearStorage(db) {
+  const tables = new Set(db.all("select name from sqlite_master where type='table'").map((r) => r.name));
+  if (!tables.has("session_v2") || !tables.has("session_message")) {
+    const e = new Error("Unsupported OpenCode storage schema (expected session_v2/session_message)");
+    e.code = "unsupported-schema";
+    throw e;
+  }
+  const clearJson = (table) => {
+    if (!tables.has(table)) return 0;
+    const r = db.run(
+      `update ${table} set data = json_remove(data,'$.tokens','$.cost')
+       where json_valid(data) and (json_extract(data,'$.tokens') is not null or json_extract(data,'$.cost') is not null)`,
+    );
+    return Number(r.changes || 0);
+  };
+  const clearSessionTotals = (table) => {
+    if (!tables.has(table)) return 0;
+    const r = db.run(
+      `update ${table} set cost=0, tokens_input=0, tokens_output=0, tokens_reasoning=0,
+        tokens_cache_read=0, tokens_cache_write=0
+       where coalesce(cost,0)<>0 or coalesce(tokens_input,0)<>0 or coalesce(tokens_output,0)<>0
+        or coalesce(tokens_reasoning,0)<>0 or coalesce(tokens_cache_read,0)<>0 or coalesce(tokens_cache_write,0)<>0`,
+    );
+    return Number(r.changes || 0);
+  };
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const counts = {
+      messages: clearJson("session_message"),
+      legacyMessages: clearJson("message"),
+      parts: clearJson("part"),
+      sessionParts: clearJson("session_part"),
+      sessions: clearSessionTotals("session_v2"),
+      legacySessions: clearSessionTotals("session"),
+    };
+    db.exec("COMMIT");
+    return counts;
+  } catch (e) {
+    try { db.exec("ROLLBACK"); } catch (_) {}
+    throw e;
+  }
+}
+
+function clearTokenUsage(dbPath) {
+  const db = openWriteDb(dbPath);
+  try {
+    db.exec("PRAGMA busy_timeout = 5000");
+    return clearStorage(db);
+  } finally {
+    db.close();
+  }
 }
 
 function clean(t, extra) {
@@ -268,16 +349,76 @@ function selfTest() {
   assert(all.totals.total === 265 && all.comparison === null, "all totals");
   assert(all.buckets.reduce((s, b) => s + b.total, 0) === all.totals.total, "all chart equals summary");
   assert(res.missingTokenMessages === 3, "missing count");
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tu-clear-test-"));
+  const dbPath = path.join(dir, "opencode.db");
+  try {
+    const db = openWriteDb(dbPath);
+    try {
+      db.exec(`
+        create table session_v2 (id text primary key, title text, cost real, tokens_input int, tokens_output int,
+          tokens_reasoning int, tokens_cache_read int, tokens_cache_write int);
+        create table session_message (id text primary key, session_id text, type text, time_created int, data text);
+        create table message (id text primary key, data text);
+        create table part (id text primary key, data text);
+        create table session_part (message_id text, data text);
+        create table session (id text primary key, cost real, tokens_input int, tokens_output int,
+          tokens_reasoning int, tokens_cache_read int, tokens_cache_write int);
+        create table kv (key text primary key, value text);
+        insert into session_v2 values ('s1','Keep title',1.25,10,20,30,40,50),('s2','Untouched',0,0,0,0,0,0);
+        insert into session_message values
+          ('m1','s1','assistant',1,'{"content":"keep me","tokens":{"input":10,"output":20},"cost":1.25}'),
+          ('m2','s1','user',2,'{"content":"user message"}'),
+          ('m3','s1','assistant',3,'{"content":"no usage"}');
+        insert into message values ('lm1','{"role":"assistant","tokens":{"input":5},"cost":0.5}');
+        insert into part values ('prt1','{"type":"step-finish","reason":"stop","tokens":{"input":5},"cost":0.5}');
+        insert into session_part values ('lm1','{"tokens":{"input":5},"cost":0.5}');
+        insert into session values ('ls1',0.5,5,0,0,0,0);
+        insert into kv values ('keep','value');
+      `);
+      const counts = clearStorage(db);
+      assert(counts.messages === 1 && counts.legacyMessages === 1 && counts.parts === 1, "clear row counts");
+      assert(counts.sessionParts === 1 && counts.sessions === 1 && counts.legacySessions === 1, "clear session counts");
+      const m1 = JSON.parse(db.all("select data from session_message where id='m1'")[0].data);
+      const m2 = db.all("select data from session_message where id='m2'")[0].data;
+      const m3 = db.all("select data from session_message where id='m3'")[0].data;
+      assert(m1.content === "keep me" && !m1.tokens && !("cost" in m1), "message content kept, usage removed");
+      assert(m2 === '{"content":"user message"}', "user message untouched");
+      assert(m3 === '{"content":"no usage"}', "usage-free assistant untouched");
+      const prt = JSON.parse(db.all("select data from part where id='prt1'")[0].data);
+      assert(prt.type === "step-finish" && prt.reason === "stop" && !prt.tokens && !("cost" in prt), "part metadata kept");
+      const s1 = db.all("select * from session_v2 where id='s1'")[0];
+      const s2 = db.all("select * from session_v2 where id='s2'")[0];
+      assert(s1.title === "Keep title" && s1.cost === 0 && s1.tokens_input === 0 && s1.tokens_cache_write === 0, "session totals zeroed");
+      assert(s2.title === "Untouched", "usage-free session untouched");
+      assert(db.all("select value from kv where key='keep'")[0].value === "value", "unrelated table untouched");
+      assert(db.all("select count(*) c from session_message where json_valid(data) and json_extract(data,'$.tokens') is not null")[0].c === 0, "no tokens remain");
+    } finally {
+      db.close();
+    }
+    const check = openDb(dbPath);
+    try {
+      assert(check.all("select count(*) c from session where tokens_input=0 and cost=0")[0].c === 1, "legacy session totals zeroed");
+    } finally {
+      check.close();
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
   console.log("collect.js self-test passed");
 }
 
 function main() {
   if (process.argv.includes("--self-test")) return selfTest();
-  const dbPath = process.argv[2] || path.join(os.homedir(), ".local/share/opencode/opencode.db");
+  const args = process.argv.slice(2);
+  const clear = args.includes("--clear");
+  const dbPath = args.find((a) => !a.startsWith("--")) || path.join(os.homedir(), ".local/share/opencode/opencode.db");
   let out;
   try {
     if (!fs.existsSync(dbPath)) {
       out = { ok: false, code: "no-db", error: "OpenCode database not found" };
+    } else if (clear) {
+      out = { ok: true, cleared: true, ...clearTokenUsage(dbPath) };
     } else {
       const db = openDb(dbPath);
       try {
@@ -293,4 +434,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { summarize, readStorage, openDb, selfTest };
+module.exports = { summarize, readStorage, openDb, clearStorage, clearTokenUsage, selfTest };

@@ -2,7 +2,7 @@
 // Data comes read-only from OpenCode's local SQLite session store via collect.js.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, home, appHome, theme, checking, window, settings } from "herdr";
+import { exec, home, appHome, theme, checking, window, settings, notify, openOverlay, nextCommand } from "herdr";
 
 const PERIODS = [
   { id: "today", label: "Today", title: "Today" },
@@ -45,13 +45,13 @@ function collectCommand() {
   };
 }
 
-async function runCollector() {
+async function runCollector(args = []) {
   const { script, db } = collectCommand();
   let lastErr = null;
   // Prefer the installed Node (node:sqlite); fall back to Bun (bun:sqlite).
   for (const [cmd, prefix] of [["node", ["--no-warnings"]], ["bun", []]]) {
     try {
-      const r = await exec(cmd, [...prefix, script, db], { timeout: 15000 });
+      const r = await exec(cmd, [...prefix, script, db, ...args], { timeout: 15000 });
       if (r.code === 0 && r.stdout) return JSON.parse(r.stdout);
       const msg = (r.stderr || r.stdout || `exited ${r.code}`).trim().split(/\r?\n/)[0];
       lastErr = new Error(msg.slice(0, 240));
@@ -82,11 +82,19 @@ export default class TokenUsage extends View {
     this.data = null;
     this.error = null;
     this.loading = false;
+    this.clearing = false;
+    this.seq = 0;
     this.width = 350;
     this.updatedAt = 0;
     this.alive = true;
     if (checking()) return;
     cx.spawn(async (cx) => this.reload(cx));
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const cmd = await nextCommand();
+        if (cmd === "clear") await this.clearUsage(cx);
+      }
+    });
     cx.timer.every(REFRESH_MS, (cx) => {
       // Skip polling while hidden; the next visible tick catches up.
       if (this.alive && window()?.visible !== false) this.reload(cx);
@@ -98,10 +106,12 @@ export default class TokenUsage extends View {
   }
 
   async reload(cx) {
-    if (this.loading) return;
+    if (this.loading || this.clearing) return;
     this.loading = true;
+    const seq = ++this.seq;
     try {
       const out = await runCollector();
+      if (seq !== this.seq) return;
       if (!out || out.ok !== true) {
         const code = out && out.code ? out.code : "db-error";
         throw new Error(code === "no-db" || code === "unsupported-schema" ? code : out?.error || "collector failed");
@@ -110,10 +120,54 @@ export default class TokenUsage extends View {
       this.error = null;
       this.updatedAt = Date.now();
     } catch (e) {
+      if (seq !== this.seq) return;
       this.error = errorText(e);
     }
     this.loading = false;
     if (this.alive && cx) cx.notify();
+  }
+
+  confirmClear() {
+    openOverlay({
+      mod: "confirm",
+      kind: "dialog",
+      modal: true,
+      width: 420,
+      height: 200,
+      props: {
+        title: "Clear token usage?",
+        detail:
+          "This permanently deletes all recorded token and cost history from the local OpenCode database. " +
+          "Chat messages, sessions, settings, and credentials are not deleted. This cannot be undone.",
+        command: { name: "token-usage.clear" },
+      },
+    });
+  }
+
+  async clearUsage(cx) {
+    if (this.clearing) return;
+    this.clearing = true;
+    // Invalidate any in-flight reload so old data cannot overwrite the cleared state.
+    this.seq++;
+    this.loading = false;
+    if (this.alive && cx) cx.notify();
+    try {
+      const out = await runCollector(["--clear"]);
+      if (!out || out.ok !== true) {
+        const code = out && out.code ? out.code : "db-error";
+        throw new Error(code === "no-db" || code === "unsupported-schema" ? code : out?.error || "clear failed");
+      }
+      this.selSession = null;
+      this.bucket = null;
+      this.showAllSessions = false;
+      this.clearing = false;
+      notify({ title: "Token usage cleared", body: `Removed usage history from ${fmt(out.messages)} messages.`, level: "success" });
+      await this.reload(cx);
+    } catch (e) {
+      this.clearing = false;
+      notify({ title: "Clear token usage failed", body: errorText(e), level: "error" });
+      if (this.alive && cx) cx.notify();
+    }
   }
 
   render(cx) {
@@ -200,6 +254,12 @@ export default class TokenUsage extends View {
     return h_flex().justify_between().items_center().gap(6)
       .child(titleText(div()).flex_1().min_w(0).truncate().text_color(t.accent).child("TOKEN USAGE"))
       .child(metaText(dataText(div())).flex_none().text_color(t.dim).child(updated))
+      .child(
+        bodyText(div()).id("tu-clear").flex_none().px(7).py(3).rounded(5).bg(t.surface).border(1).border_color(t.blocked)
+          .text_color(t.blocked).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip("Permanently delete all recorded token usage history")
+          .on_click((_e, _cx) => this.confirmClear()).child("Clear"),
+      )
       .child(
         bodyText(div()).id("tu-refresh").flex_none().px(7).py(3).rounded(5).bg(t.surface).border(1).border_color(t.border)
           .text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
@@ -548,7 +608,7 @@ export default class TokenUsage extends View {
   renderFooter(t) {
     const d = this.data;
     return metaText(div()).text_color(t.dim).child(
-      `Source: OpenCode local database (read-only) · ${fmt(d.messages)} token-bearing messages` +
+      `Source: OpenCode local database · ${fmt(d.messages)} token-bearing messages` +
         (d.missingTokenMessages > 0 ? ` · ${fmt(d.missingTokenMessages)} without token data skipped` : "") +
         ` · ${d.lastTs ? `latest ${fmtDate(d.lastTs)}` : "no messages"}`,
     );

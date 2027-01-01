@@ -264,3 +264,36 @@ Date: 2026-12-31. Scope: add a Tokens button beside Files and Changes in Herdr's
 | `tools/validate-night-city.ps1 -SelfTest` | `SELFTEST PASSED` |
 
 Known limitations: the Tokens button only works with the NIGHT CITY layout (its `panel-body` stack must contain `token-usage`); the clone duplicates the shipped tabs mod's code and SVGs, so a future Herdr update to `tabs` will not flow into it automatically. Clicking a period button inside the panel while the panel is hidden still requires the panel to be open.
+
+---
+
+# v1.2.1 Clear Token Usage
+
+Date: 2027-01-01. Scope: add a Clear action to the Token Usage panel that permanently removes recorded token/cost usage from OpenCode's SQLite database while preserving messages, sessions, settings, credentials, and schema.
+
+## Changes
+
+- `herdr/mods/token-usage/collect.js`: added `--clear` mode (`clearTokenUsage`/`clearStorage`), using one `BEGIN IMMEDIATE` transaction. It removes `tokens` and `cost` keys from `session_message.data` (all JSON rows with those fields), legacy `message.data`, `part.data`, and `session_part.data`, and zeroes the aggregate columns `cost`, `tokens_input`, `tokens_output`, `tokens_reasoning`, `tokens_cache_read`, `tokens_cache_write` on `session_v2` and legacy `session`. No rows, tables, or schema objects are dropped, and no database file is deleted. Extended `--self-test` with a temporary SQLite clear test.
+- `herdr/mods/token-usage/main.js`: added a destructive-styled `Clear` button in the header that opens the shipped `confirm` mod dialog (`modal: true`); confirming runs `token-usage.clear`, handled via `nextCommand()`. On success the mod invalidates in-flight reloads (`seq`), resets bucket/session selection, reloads the collector immediately, and posts a success notification; errors post an error notification. Footer no longer claims the database is read-only.
+- `docs/INTEGRATION_LOG.md`: this record.
+
+## SQLite tables and records affected
+
+- `session_message`: `tokens` and `cost` JSON properties removed from `data`; message rows/content preserved.
+- `session_v2`: `cost` and `tokens_*` aggregate columns zeroed; session rows/titles preserved.
+- Legacy tables (if present and populated): `message`, `part`, `session_part` JSON usage keys removed; `session` aggregate columns zeroed.
+- Untouched: `session`/`session_v2` row identity and content, `credential`, `kv`, `project`, and all other tables; database file and schema preserved.
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `node --no-warnings herdr/mods/token-usage/collect.js --self-test` | passed (aggregation + clear transaction/preservation test) |
+| `bun herdr/mods/token-usage/collect.js --self-test` | passed |
+| Clear on a temporary copy of `opencode.db` | cleared 1680 `session_message` rows, 36 legacy `message`, 32 `part`, 0 `session_part`, 28 `session_v2`, 2 legacy `session`; 0 usage fields/totals remained; all 1950 messages, 29 sessions, 4 credentials preserved |
+| Collector read after clear on copy | `messages=0`, all period totals 0, all sessions 0 |
+| Insert new assistant usage row into cleared copy then collect | `messages=1`, today total 11, today count 1 (new usage still collected) |
+| `node --check --experimental-default-type=module herdr/mods/token-usage/main.js` | syntax ok |
+| `tools/validate-night-city.ps1 -SelfTest` | `SELFTEST PASSED` |
+
+Deployment: not applied to `~/.config/herdr-app/mods/token-usage/` in this milestone; per `AGENTS.md`, active application configs require approval before modification. The live Herdr UI flow (Clear button -> confirm dialog -> toast/reload) was not clicked live; logic was validated by syntax check and collector tests. Rollback: `git checkout v1.2 -- herdr/mods/token-usage` (or restore the previous active mod files from a backup) — cleared usage data is not restorable without a database backup.
